@@ -1,0 +1,42 @@
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { ForbiddenPage } from "@/pages/ForbiddenPage";
+import { useAuthStore, type UserRole } from "@/store/auth.store";
+import { PATHS } from "./paths";
+import { getRedirectTarget, type RedirectState } from "./redirect";
+import { SessionLoader } from "./SessionLoader";
+
+interface ProtectedRouteProps {
+	// Without roles, any logged-in user can enter.
+	roles?: UserRole[];
+}
+
+// The role only changes what the UI shows. The backend validates permissions
+// on every request anyway.
+export function ProtectedRoute({ roles }: ProtectedRouteProps) {
+	const { user, status } = useAuthStore();
+	const location = useLocation();
+
+	if (status === "idle" || status === "checking") return <SessionLoader />;
+
+	if (!user) {
+		const state: RedirectState = {
+			from: location.pathname + location.search + location.hash,
+		};
+		return <Navigate to={PATHS.login} replace state={state} />;
+	}
+
+	if (roles && !roles.includes(user.role)) return <ForbiddenPage />;
+
+	return <Outlet />;
+}
+
+// For login and register: a user who already has a session goes back to
+// where they came from (or home).
+export function GuestRoute() {
+	const { user, status } = useAuthStore();
+	const location = useLocation();
+
+	if (status === "idle" || status === "checking") return <SessionLoader />;
+	if (user) return <Navigate to={getRedirectTarget(location)} replace />;
+	return <Outlet />;
+}
