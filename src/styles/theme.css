@@ -1,0 +1,140 @@
+/*
+ * Doble Eje Tools theme (cards COLORES and TIPOGRAFIAS).
+ * Overrides React Bootstrap through its CSS variables: no Sass needed.
+ *
+ * Contrast (WCAG AA, 4.5:1 for normal text) was checked for every text pair.
+ * --brand-gray (#92969B) is below AA on light backgrounds: use it only for
+ * icons, borders and decorations, never for text.
+ */
+
+:root,
+[data-bs-theme="light"] {
+	/* Brand */
+	--brand-red: #e51b25;
+	--brand-red-strong: #c8101c;
+	--brand-red-hover: #a50d17; /* derived: darker shade for hover/active */
+	--brand-red-active: #8f0b14; /* derived */
+	--brand-gray: #92969b;
+	--brand-surface: #ffffff;
+
+	/* Typography */
+	--brand-font-heading: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+	--brand-font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+	--bs-body-font-family: var(--brand-font-body);
+
+	/* Bootstrap base colors */
+	--bs-primary: var(--brand-red-strong);
+	--bs-primary-rgb: 200, 16, 28;
+	--bs-primary-text-emphasis: #8f0b14;
+	--bs-primary-bg-subtle: #fbe3e5;
+	--bs-primary-border-subtle: #f1a7ac;
+
+	--bs-body-bg: #f4f5f7;
+	--bs-body-bg-rgb: 244, 245, 247;
+	--bs-body-color: #181a1d;
+	--bs-body-color-rgb: 24, 26, 29;
+	--bs-emphasis-color: #181a1d;
+	--bs-emphasis-color-rgb: 24, 26, 29;
+	--bs-heading-color: #181a1d;
+	--bs-secondary-color: #51575f;
+	--bs-secondary-color-rgb: 81, 87, 95;
+	--bs-tertiary-bg: #ffffff;
+	--bs-border-color: #d1d5da;
+
+	--bs-link-color: var(--brand-red-strong);
+	--bs-link-color-rgb: 200, 16, 28;
+	--bs-link-hover-color: var(--brand-red-hover);
+	--bs-link-hover-color-rgb: 165, 13, 23;
+
+	--bs-focus-ring-color: rgba(200, 16, 28, 0.25);
+}
+
+[data-bs-theme="dark"] {
+	--brand-surface: #181a1d;
+
+	--bs-body-bg: #101113;
+	--bs-body-bg-rgb: 16, 17, 19;
+	--bs-body-color: #f5f6f7;
+	--bs-body-color-rgb: 245, 246, 247;
+	--bs-emphasis-color: #f5f6f7;
+	--bs-emphasis-color-rgb: 245, 246, 247;
+	--bs-heading-color: #f5f6f7;
+	--bs-secondary-color: #b7bdc5;
+	--bs-secondary-color-rgb: 183, 189, 197;
+	--bs-tertiary-bg: #181a1d;
+	--bs-border-color: #363b42;
+
+	/* The brand red is below AA as small text on the dark background, so
+	   dark mode links use the text color and rely on the underline. */
+	--bs-link-color: #f5f6f7;
+	--bs-link-color-rgb: 245, 246, 247;
+	--bs-link-hover-color: #b7bdc5;
+	--bs-link-hover-color-rgb: 183, 189, 197;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6,
+.display-1,
+.display-2,
+.display-3,
+.display-4,
+.display-5,
+.display-6 {
+	font-family: var(--brand-font-heading);
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.card {
+	--bs-card-bg: var(--brand-surface);
+}
+
+/* Bootstrap compiles button colors into each class, so they are set here. */
+.btn-primary {
+	--bs-btn-color: #ffffff;
+	--bs-btn-bg: var(--brand-red-strong);
+	--bs-btn-border-color: var(--brand-red-strong);
+	--bs-btn-hover-color: #ffffff;
+	--bs-btn-hover-bg: var(--brand-red-hover);
+	--bs-btn-hover-border-color: var(--brand-red-hover);
+	--bs-btn-focus-shadow-rgb: 200, 16, 28;
+	--bs-btn-active-color: #ffffff;
+	--bs-btn-active-bg: var(--brand-red-active);
+	--bs-btn-active-border-color: var(--brand-red-active);
+	--bs-btn-disabled-color: #ffffff;
+	--bs-btn-disabled-bg: var(--brand-red-strong);
+	--bs-btn-disabled-border-color: var(--brand-red-strong);
+	font-weight: 600;
+}
+
+.btn-outline-primary {
+	--bs-btn-color: var(--brand-red-strong);
+	--bs-btn-border-color: var(--brand-red-strong);
+	--bs-btn-hover-color: #ffffff;
+	--bs-btn-hover-bg: var(--brand-red-strong);
+	--bs-btn-hover-border-color: var(--brand-red-strong);
+	--bs-btn-focus-shadow-rgb: 200, 16, 28;
+	--bs-btn-active-color: #ffffff;
+	--bs-btn-active-bg: var(--brand-red-hover);
+	--bs-btn-active-border-color: var(--brand-red-hover);
+	font-weight: 600;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary {
+	--bs-btn-color: #f5f6f7;
+}
+
+/* Brand accent: e.g. the word "TOOLS" in the logo lockup. Use on large text only. */
+.text-brand {
+	color: var(--brand-red) !important;
+}
