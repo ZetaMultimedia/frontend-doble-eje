@@ -1,0 +1,69 @@
+import { createBrowserRouter } from "react-router-dom";
+import { RootLayout } from "@/layouts/RootLayout";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ADMIN_ROLES } from "@/store/auth.store";
+import { PATHS } from "./paths";
+import {
+	AboutPage,
+	AdminCatalogPage,
+	AdminPage,
+	AdminUsersPage,
+	CatalogPage,
+	CheckoutPage,
+	ContactPage,
+	HomePage,
+	LoginPage,
+	ProductDetailPage,
+	PurchasesPage,
+	RegisterPage,
+} from "./placeholders";
+import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
+
+export const router = createBrowserRouter([
+	{
+		element: <RootLayout />,
+		children: [
+			// Public
+			{ path: PATHS.home, element: <HomePage /> },
+			{ path: PATHS.catalog, element: <CatalogPage /> },
+			{ path: PATHS.productDetail, element: <ProductDetailPage /> },
+			{ path: PATHS.about, element: <AboutPage /> },
+			{ path: PATHS.contact, element: <ContactPage /> },
+
+			// Only without a session
+			{
+				element: <GuestRoute />,
+				children: [
+					{ path: PATHS.login, element: <LoginPage /> },
+					{ path: PATHS.register, element: <RegisterPage /> },
+				],
+			},
+
+			// Any logged-in user
+			{
+				element: <ProtectedRoute />,
+				children: [
+					{ path: PATHS.purchases, element: <PurchasesPage /> },
+					{ path: PATHS.checkout, element: <CheckoutPage /> },
+				],
+			},
+
+			// Admin and Master Admin
+			{
+				element: <ProtectedRoute roles={ADMIN_ROLES} />,
+				children: [
+					{ path: PATHS.admin, element: <AdminPage /> },
+					{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
+				],
+			},
+
+			// Master Admin only
+			{
+				element: <ProtectedRoute roles={["MASTER_ADMIN"]} />,
+				children: [{ path: PATHS.adminUsers, element: <AdminUsersPage /> }],
+			},
+
+			{ path: "*", element: <NotFoundPage /> },
+		],
+	},
+]);
