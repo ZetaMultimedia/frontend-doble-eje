@@ -1,2 +1,14 @@
 /* Global styles. Bootstrap is imported in main.tsx; brand colors and fonts
    go here once the visual identity is defined. */
+
+/* Number inputs that have their own − / + buttons. */
+.input-no-spinners {
+	appearance: textfield;
+	-moz-appearance: textfield;
+}
+
+.input-no-spinners::-webkit-outer-spin-button,
+.input-no-spinners::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
