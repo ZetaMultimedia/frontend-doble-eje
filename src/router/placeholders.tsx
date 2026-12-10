@@ -23,9 +23,6 @@ export const ContactPage = () => (
 	<Placeholder title="Contacto" card="19 - Page/Contact" />
 );
 export const LoginPage = () => <Placeholder title="Iniciar sesión" card="14 - Page/Login" />;
-export const RegisterPage = () => (
-	<Placeholder title="Registro" card="15 - Page/Register" />
-);
 export const PurchasesPage = () => (
 	<Placeholder title="Mis compras" card="historial de compras" />
 );
