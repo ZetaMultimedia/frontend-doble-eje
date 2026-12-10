@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router-dom";
 import { RootLayout } from "@/layouts/RootLayout";
 import { AboutPage } from "@/pages/AboutPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
@@ -14,7 +15,6 @@ import {
 	ContactPage,
 	HomePage,
 	LoginPage,
-	ProductDetailPage,
 	PurchasesPage,
 } from "./placeholders";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";

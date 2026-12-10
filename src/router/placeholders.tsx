@@ -16,9 +16,6 @@ export const HomePage = () => <Placeholder title="Inicio" card="12 - Page/Home" 
 export const CatalogPage = () => (
 	<Placeholder title="Catálogo" card="17 - Page/Catalog" />
 );
-export const ProductDetailPage = () => (
-	<Placeholder title="Detalle de producto" card="18 - Page/ProductDetail" />
-);
 export const ContactPage = () => (
 	<Placeholder title="Contacto" card="19 - Page/Contact" />
 );
