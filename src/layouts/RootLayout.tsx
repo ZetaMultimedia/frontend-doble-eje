@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Container } from "react-bootstrap";
 import { Outlet, ScrollRestoration } from "react-router-dom";
+import { Footer } from "@/components/Footer/Footer";
 import { useAuthStore } from "@/store/auth.store";
 
 // Common layout for every page. The session is checked once when the app
@@ -25,12 +26,7 @@ export function RootLayout() {
 				<Outlet />
 			</main>
 
-			{/* TODO (10 - feat/footer): replace with <Footer /> */}
-			<footer className="border-top">
-				<Container className="py-3 small text-body-secondary">
-					© Doble Eje
-				</Container>
-			</footer>
+			<Footer />
 
 			<ScrollRestoration />
 		</div>
