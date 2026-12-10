@@ -1,0 +1,47 @@
+import { Container } from "react-bootstrap";
+import type { NavHrefs } from "./AppNavbar";
+
+interface TopBarProps {
+  hrefs: NavHrefs;
+}
+
+export function TopBar({ hrefs }: TopBarProps) {
+  return (
+    <div className="navbar-doble__topbar">
+      <Container className="navbar-doble__topbar-inner">
+        <div className="navbar-doble__topbar-left">
+          <a className="navbar-doble__topbar-link" href={hrefs.customerService}>
+            Atención al Cliente
+          </a>
+          <span className="navbar-doble__topbar-divider" aria-hidden="true" />
+          <span className="navbar-doble__topbar-item">
+            <svg
+              className="navbar-doble__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm0 1.5v.2l8 5.2 8-5.2v-.2H4zm16 2.6-7.46 4.85a1 1 0 0 1-1.08 0L4 10.1V17h16v-6.9z"
+                fill="currentColor"
+              />
+            </svg>
+            <span className="navbar-doble__topbar-text">Envíos a todo el país</span>
+          </span>
+        </div>
+
+        <nav className="navbar-doble__topbar-right" aria-label="Accesos rápidos">
+          <a className="navbar-doble__topbar-link" href={hrefs.account}>
+            Mi Cuenta
+          </a>
+          <a className="navbar-doble__topbar-link" href={hrefs.favorites}>
+            Favoritos
+          </a>
+          <a className="navbar-doble__topbar-link" href={hrefs.cart}>
+            Mi Carrito
+          </a>
+        </nav>
+      </Container>
+    </div>
+  );
+}
