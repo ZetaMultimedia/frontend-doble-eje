@@ -3,6 +3,7 @@
 export const PATHS = {
 	home: "/",
 	catalog: "/catalogo",
+	kit: "/kit",
 	productDetail: "/productos/:id",
 	about: "/nosotros",
 	contact: "/contacto",
