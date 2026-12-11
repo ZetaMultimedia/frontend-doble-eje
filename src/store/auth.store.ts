@@ -1,36 +1,15 @@
 import { create } from "zustand";
+import { setUnauthorizedHandler } from "@/api/client";
+import { ApiError } from "@/api/errors";
+import { authService, type RegisterInput } from "@/api/services/auth.service";
+import type { AuthUser, UserRole } from "@/api/types";
 
-export type UserRole = "MASTER_ADMIN" | "ADMIN" | "CLIENT";
+export type { AuthUser, UserRole } from "@/api/types";
+export type { RegisterInput } from "@/api/services/auth.service";
 
-export interface AuthUser {
-	id: string;
-	name: string;
-	lastname: string;
-	email: string;
-	role: UserRole;
-	active: boolean;
-}
-
-export interface RegisterInput {
-	name: string;
-	lastname: string;
-	email: string;
-	password: string;
-}
-
-// Error from an auth request, with the HTTP status and the field errors the
-// backend sent (400), so forms can show each message next to its input.
-export class AuthRequestError extends Error {
-	status: number;
-	fieldErrors: Record<string, string>;
-
-	constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
-		super(message);
-		this.name = "AuthRequestError";
-		this.status = status;
-		this.fieldErrors = fieldErrors;
-	}
-}
+// Kept so code written against the first version keeps working; new code
+// should use ApiError from "@/api/errors".
+export { ApiError as AuthRequestError };
 
 // idle: the session was not checked yet.
 // checking: GET /auth/me is in flight.
@@ -43,9 +22,8 @@ interface AuthState {
 	setUser: (user: AuthUser) => void;
 	register: (input: RegisterInput) => Promise<AuthUser>;
 	logout: () => Promise<void>;
+	clearSession: () => void;
 }
-
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 
 export const ADMIN_ROLES: UserRole[] = ["ADMIN", "MASTER_ADMIN"];
 
@@ -58,13 +36,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 		if (get().status === "checking") return;
 		set({ status: "checking" });
 		try {
-			const res = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
-			if (!res.ok) {
-				set({ user: null, status: "anonymous" });
-				return;
-			}
-			const data: { user: AuthUser } = await res.json();
-			set({ user: data.user, status: "authenticated" });
+			set({ user: await authService.me(), status: "authenticated" });
 		} catch {
 			set({ user: null, status: "anonymous" });
 		}
@@ -72,37 +44,24 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 	// Call it after a successful login or register with the user from the response.
 	setUser: (user) => set({ user, status: "authenticated" }),
 	// The backend creates the account with role CLIENT and leaves the session
-	// started (cookie), so the user is logged in right away.
+	// started (cookie), so the user is logged in right away. Throws ApiError.
 	register: async (input) => {
-		const res = await fetch(`${API_URL}/auth/register`, {
-			method: "POST",
-			credentials: "include",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(input),
-		});
-		const data = await res.json().catch(() => ({}));
-		if (!res.ok) {
-			const fieldErrors: Record<string, string> = {};
-			for (const error of data.errors ?? []) {
-				if (error.field && !fieldErrors[error.field]) fieldErrors[error.field] = error.message;
-			}
-			throw new AuthRequestError(
-				res.status,
-				data.message ?? "No pudimos completar el registro",
-				fieldErrors,
-			);
-		}
-		set({ user: data.user, status: "authenticated" });
-		return data.user as AuthUser;
+		const user = await authService.register(input);
+		set({ user, status: "authenticated" });
+		return user;
 	},
 	logout: async () => {
 		try {
-			await fetch(`${API_URL}/auth/logout`, {
-				method: "POST",
-				credentials: "include",
-			});
+			await authService.logout();
 		} finally {
 			set({ user: null, status: "anonymous" });
 		}
 	},
+	clearSession: () => set({ user: null, status: "anonymous" }),
 }));
+
+// Any request that answers 401 means the session expired: forget the user.
+// ProtectedRoute then sends them to the login and back after logging in.
+setUnauthorizedHandler(() => {
+	if (useAuthStore.getState().user) useAuthStore.getState().clearSession();
+});
