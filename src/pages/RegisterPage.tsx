@@ -6,7 +6,8 @@ import { Link, useLocation } from "react-router-dom";
 import { z } from "zod";
 import { PATHS } from "@/router/paths";
 import { useRedirectAfterLogin } from "@/router/redirect";
-import { AuthRequestError, useAuthStore } from "@/store/auth.store";
+import { ApiError } from "@/api/errors";
+import { useAuthStore } from "@/store/auth.store";
 
 // Same rules as the backend (POST /api/auth/register): names up to 50
 // characters, valid email, password between 8 and 72 characters.
@@ -64,7 +65,7 @@ export function RegisterPage() {
 			await register({ name, lastname, email, password });
 			redirectAfterLogin();
 		} catch (error) {
-			if (!(error instanceof AuthRequestError)) {
+			if (!(error instanceof ApiError) || error.isNetworkError) {
 				setFormError("No pudimos conectar con el servidor. Probá de nuevo en un momento.");
 				return;
 			}
