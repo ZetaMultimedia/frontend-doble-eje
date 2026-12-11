@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { Button, Container, Form } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import logo from "@/assets/images/Isotipo_Dark_Minimalist.png";
 import type { NavHrefs, Theme } from "./AppNavbar";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -13,6 +14,7 @@ interface MainBarProps {
   theme: Theme;
   onToggleTheme: () => void;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   onLogout: () => void;
 }
 
@@ -25,6 +27,7 @@ export function MainBar({
   theme,
   onToggleTheme,
   isAuthenticated,
+  isAdmin,
   onLogout,
 }: MainBarProps) {
   const [query, setQuery] = useState("");
@@ -55,7 +58,7 @@ export function MainBar({
           </svg>
         </button>
 
-        <a className="navbar-doble__brand" href={hrefs.home} aria-label="Ir al inicio">
+        <Link className="navbar-doble__brand" to={hrefs.home} aria-label="Ir al inicio">
           <img
             className="navbar-doble__logo"
             src={logo}
@@ -65,7 +68,7 @@ export function MainBar({
             <span className="navbar-doble__brand-title">DOBLE EJE</span>
             <span className="navbar-doble__brand-subtitle">TOOLS</span>
           </span>
-        </a>
+        </Link>
 
         <Form className={`navbar-doble__search${searchOpen ? " is-open" : ""}`} role="search" onSubmit={handleSubmit}>
           <Form.Control
@@ -87,10 +90,6 @@ export function MainBar({
         </Form>
 
         <div className="navbar-doble__actions" aria-label="Accesos de usuario">
-          <div className="navbar-doble__actions-theme">
-            <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} className="navbar-doble__theme-switch--bar" />
-          </div>
-
           <button
             type="button"
             className="navbar-doble__action navbar-doble__action--button navbar-doble__search-toggle"
@@ -105,41 +104,6 @@ export function MainBar({
               />
             </svg>
           </button>
-
-          <a
-            className="navbar-doble__action navbar-doble__action--account"
-            href={isAuthenticated ? hrefs.account : hrefs.login}
-          >
-            <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path
-                d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z"
-                fill="currentColor"
-              />
-            </svg>
-            <span className="navbar-doble__action-label">
-              {isAuthenticated ? "Mi Cuenta" : "Iniciar sesión"}
-            </span>
-          </a>
-
-          {isAuthenticated && (
-            <button
-              type="button"
-              className="navbar-doble__action navbar-doble__action--button navbar-doble__action--logout"
-              onClick={onLogout}
-            >
-              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M14 3.5h3A2.5 2.5 0 0 1 19.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3M10.5 8.5 14 12l-3.5 3.5M14 12H3.5"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </svg>
-              <span className="navbar-doble__action-label">Cerrar sesión</span>
-            </button>
-          )}
 
           <a className="navbar-doble__action navbar-doble__action--favorites" href={hrefs.favorites}>
             <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -168,6 +132,83 @@ export function MainBar({
             </span>
             <span className="navbar-doble__action-label">Mi Carrito</span>
           </a>
+
+          {isAuthenticated ? (
+            <Link className="navbar-doble__action navbar-doble__action--account" to={hrefs.account}>
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span className="navbar-doble__action-label">Mi Cuenta</span>
+            </Link>
+          ) : (
+            <Link className="navbar-doble__action navbar-doble__action--account" to={hrefs.login}>
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span className="navbar-doble__action-label">Iniciar sesión</span>
+            </Link>
+          )}
+
+          {isAuthenticated && (
+            <Link className="navbar-doble__action navbar-doble__action--purchases" to={hrefs.purchases}>
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M4 6h2l1.2 9.2A2 2 0 0 0 9.18 17H17.5a2 2 0 0 0 1.96-1.6L21 9H7.1M9.5 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7.5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </svg>
+              <span className="navbar-doble__action-label">Mis compras</span>
+            </Link>
+          )}
+
+          {isAdmin && (
+            <Link className="navbar-doble__action navbar-doble__action--admin" to={hrefs.admin}>
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 3.5 5 6.2v5.1c0 4 2.9 7.7 7 8.7 4.1-1 7-4.7 7-8.7V6.2L12 3.5zM12 8a2.2 2.2 0 1 1 0 4.4A2.2 2.2 0 0 1 12 8z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </svg>
+              <span className="navbar-doble__action-label">Admin</span>
+            </Link>
+          )}
+
+          {isAuthenticated && (
+            <button
+              type="button"
+              className="navbar-doble__action navbar-doble__action--button navbar-doble__action--logout"
+              onClick={onLogout}
+            >
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M14 3.5h3A2.5 2.5 0 0 1 19.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3M10.5 8.5 14 12l-3.5 3.5M14 12H3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </svg>
+              <span className="navbar-doble__action-label">Cerrar sesión</span>
+            </button>
+          )}
+
+          <div className="navbar-doble__actions-theme">
+            <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} className="navbar-doble__theme-switch--bar" />
+          </div>
         </div>
       </Container>
     </div>

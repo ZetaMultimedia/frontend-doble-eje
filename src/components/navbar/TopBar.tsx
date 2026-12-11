@@ -1,4 +1,5 @@
 import { Container } from "react-bootstrap";
+import { Link } from "react-router-dom";
 import type { NavHrefs } from "./AppNavbar";
 
 interface TopBarProps {
@@ -32,9 +33,9 @@ export function TopBar({ hrefs, isAuthenticated }: TopBarProps) {
         </div>
 
         <nav className="navbar-doble__topbar-right" aria-label="Accesos rápidos">
-          <a className="navbar-doble__topbar-link" href={isAuthenticated ? hrefs.account : hrefs.login}>
+          <Link className="navbar-doble__topbar-link" to={isAuthenticated ? hrefs.account : hrefs.login}>
             {isAuthenticated ? "Mi Cuenta" : "Iniciar sesión"}
-          </a>
+          </Link>
           <a className="navbar-doble__topbar-link" href={hrefs.favorites}>
             Favoritos
           </a>

@@ -1,4 +1,5 @@
 import { Container, Nav } from "react-bootstrap";
+import { Link, NavLink } from "react-router-dom";
 import logo from "@/assets/images/Isotipo_Dark_Minimalist.png";
 import type { NavHrefs, Theme } from "./AppNavbar";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -10,6 +11,7 @@ interface BottomBarProps {
   theme: Theme;
   onToggleTheme: () => void;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   onLogout: () => void;
 }
 
@@ -20,16 +22,14 @@ export function BottomBar({
   theme,
   onToggleTheme,
   isAuthenticated,
+  isAdmin,
   onLogout,
 }: BottomBarProps) {
   const navItems = [
-    { label: "INICIO", href: hrefs.home },
-    { label: "PRODUCTOS", href: hrefs.products },
-    { label: "MARCAS", href: hrefs.brands },
-    { label: "CATEGORÍAS", href: hrefs.categories },
-    { label: "OFERTAS", href: hrefs.offers },
-    { label: "CONTACTO", href: hrefs.contact },
-    { label: "NUEVOS INGRESOS", href: hrefs.newArrivals, highlighted: true },
+    { label: "INICIO", to: hrefs.home },
+    { label: "CATÁLOGO", to: hrefs.catalog },
+    { label: "NOSOTROS", to: hrefs.about },
+    { label: "CONTACTO", to: hrefs.contact },
   ] as const;
 
   return (
@@ -48,13 +48,13 @@ export function BottomBar({
           aria-label="Menú principal"
         >
           <div className="navbar-doble__drawer-header">
-            <a className="navbar-doble__drawer-brand" href={hrefs.home} onClick={onNavigate} aria-label="Ir al inicio">
+            <Link className="navbar-doble__drawer-brand" to={hrefs.home} onClick={onNavigate} aria-label="Ir al inicio">
               <img className="navbar-doble__drawer-logo" src={logo} alt="" />
               <span className="navbar-doble__brand-name">
                 <span className="navbar-doble__brand-title">DOBLE EJE</span>
                 <span className="navbar-doble__brand-subtitle">TOOLS</span>
               </span>
-            </a>
+            </Link>
             <button type="button" className="navbar-doble__drawer-close" aria-label="Cerrar menú" onClick={onNavigate}>
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -76,16 +76,50 @@ export function BottomBar({
               </span>
               <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} />
             </div>
-            <a
-              className="navbar-doble__drawer-action"
-              href={isAuthenticated ? hrefs.account : hrefs.login}
-              onClick={onNavigate}
-            >
-              <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z" fill="currentColor" />
-              </svg>
-              <span>{isAuthenticated ? "Mi Cuenta" : "Iniciar sesión"}</span>
-            </a>
+            {isAuthenticated ? (
+              <Link className="navbar-doble__drawer-action" to={hrefs.account} onClick={onNavigate}>
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z" fill="currentColor" />
+                </svg>
+                <span>Mi Cuenta</span>
+              </Link>
+            ) : (
+              <Link className="navbar-doble__drawer-action" to={hrefs.login} onClick={onNavigate}>
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z" fill="currentColor" />
+                </svg>
+                <span>Iniciar sesión</span>
+              </Link>
+            )}
+            {isAuthenticated && (
+              <Link className="navbar-doble__drawer-action" to={hrefs.purchases} onClick={onNavigate}>
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M4 6h2l1.2 9.2A2 2 0 0 0 9.18 17H17.5a2 2 0 0 0 1.96-1.6L21 9H7.1M9.5 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7.5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </svg>
+                <span>Mis compras</span>
+              </Link>
+            )}
+            {isAdmin && (
+              <Link className="navbar-doble__drawer-action" to={hrefs.admin} onClick={onNavigate}>
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M12 3.5 5 6.2v5.1c0 4 2.9 7.7 7 8.7 4.1-1 7-4.7 7-8.7V6.2L12 3.5zM12 8a2.2 2.2 0 1 1 0 4.4A2.2 2.2 0 0 1 12 8z"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </svg>
+                <span>Panel admin</span>
+              </Link>
+            )}
             <a className="navbar-doble__drawer-action" href={hrefs.favorites} onClick={onNavigate}>
               <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 20.3 4.65 13A5.2 5.2 0 0 1 12 5.64 5.2 5.2 0 0 1 19.35 13L12 20.3zm0-2.12 6.3-6.25a3.7 3.7 0 1 0-5.23-5.23L12 7.77 10.93 6.7A3.7 3.7 0 1 0 5.7 11.93L12 18.18z" fill="currentColor" />
@@ -111,10 +145,11 @@ export function BottomBar({
 
           <Nav className="navbar-doble__nav" aria-label="Navegación principal">
             {navItems.map((item) => (
-              <Nav.Item key={item.label}>
+              <Nav.Item key={item.to}>
                 <Nav.Link
-                  className={`navbar-doble__nav-link${"highlighted" in item && item.highlighted ? " navbar-doble__nav-link--highlight" : ""}`}
-                  href={item.href}
+                  as={NavLink}
+                  to={item.to}
+                  className="navbar-doble__nav-link"
                   onClick={onNavigate}
                 >
                   {item.label}

@@ -418,6 +418,18 @@
   opacity: 0.82;
 }
 
+.navbar-doble__nav-link.active.navbar-doble__nav-link {
+  color: var(--de-red);
+  opacity: 1;
+  box-shadow: inset 0 -3px 0 var(--de-red);
+}
+
+.navbar-doble__nav-link.active.navbar-doble__nav-link:hover,
+.navbar-doble__nav-link.active.navbar-doble__nav-link:focus-visible {
+  color: #ff3a30;
+  opacity: 1;
+}
+
 .navbar-doble__nav-link--highlight.navbar-doble__nav-link--highlight {
   color: var(--de-red);
 }
@@ -500,9 +512,9 @@
 .navbar-doble__actions-theme {
   display: flex;
   align-items: center;
-  padding-right: 6px;
-  border-right: 1px solid var(--de-line);
-  margin-right: 2px;
+  padding-left: 6px;
+  border-left: 1px solid var(--de-line);
+  margin-left: 2px;
 }
 
 .navbar-doble__drawer-row {
@@ -620,6 +632,8 @@
   }
 
   .navbar-doble__action--account,
+  .navbar-doble__action--purchases,
+  .navbar-doble__action--admin,
   .navbar-doble__action--favorites,
   .navbar-doble__action--logout,
   .navbar-doble__action--cart .navbar-doble__action-label {
