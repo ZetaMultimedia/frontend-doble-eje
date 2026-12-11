@@ -4,8 +4,12 @@ import type { Paginated, Product, ProductInput, ProductListParams } from "../typ
 export const productsService = {
 	list: (params: ProductListParams = {}, signal?: AbortSignal) =>
 		apiFetch<Paginated<Product>>("/products", { query: { ...params }, signal }),
-	getById: (id: string, signal?: AbortSignal) =>
-		apiFetch<Product>(`/products/${encodeURIComponent(id)}`, { signal }),
+	// includeInactive: admin panel only (the backend ignores it for others).
+	getById: (id: string, signal?: AbortSignal, includeInactive = false) =>
+		apiFetch<Product>(`/products/${encodeURIComponent(id)}`, {
+			signal,
+			query: includeInactive ? { includeInactive: true } : undefined,
+		}),
 	create: (input: ProductInput) => apiFetch<Product>("/products", { method: "POST", body: input }),
 	update: (id: string, changes: Partial<ProductInput>) =>
 		apiFetch<Product>(`/products/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),

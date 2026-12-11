@@ -58,6 +58,8 @@ export interface ProductListParams {
 	category?: string;
 	search?: string;
 	sort?: ProductSort;
+	// Admin panel only: the backend ignores it for clients and visitors.
+	includeInactive?: boolean;
 }
 
 export interface ProductInput {
