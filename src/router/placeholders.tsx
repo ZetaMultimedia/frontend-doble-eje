@@ -25,9 +25,6 @@ export const PurchasesPage = () => (
 );
 export const CheckoutPage = () => <Placeholder title="Checkout" card="checkout" />;
 export const AdminPage = () => <Placeholder title="Administración" card="20 - Page/Admin" />;
-export const AdminCatalogPage = () => (
-	<Placeholder title="Administrar catálogo" card="22 - Panel/Catalog" />
-);
 export const AdminUsersPage = () => (
 	<Placeholder title="Administrar usuarios" card="21 - Panel/Users" />
 );
