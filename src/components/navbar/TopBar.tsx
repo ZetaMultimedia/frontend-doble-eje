@@ -3,9 +3,10 @@ import type { NavHrefs } from "./AppNavbar";
 
 interface TopBarProps {
   hrefs: NavHrefs;
+  isAuthenticated: boolean;
 }
 
-export function TopBar({ hrefs }: TopBarProps) {
+export function TopBar({ hrefs, isAuthenticated }: TopBarProps) {
   return (
     <div className="navbar-doble__topbar">
       <Container className="navbar-doble__topbar-inner">
@@ -31,8 +32,8 @@ export function TopBar({ hrefs }: TopBarProps) {
         </div>
 
         <nav className="navbar-doble__topbar-right" aria-label="Accesos rápidos">
-          <a className="navbar-doble__topbar-link" href={hrefs.account}>
-            Mi Cuenta
+          <a className="navbar-doble__topbar-link" href={isAuthenticated ? hrefs.account : hrefs.login}>
+            {isAuthenticated ? "Mi Cuenta" : "Iniciar sesión"}
           </a>
           <a className="navbar-doble__topbar-link" href={hrefs.favorites}>
             Favoritos

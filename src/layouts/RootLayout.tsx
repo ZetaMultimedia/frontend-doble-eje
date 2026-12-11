@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Container } from "react-bootstrap";
 import { Outlet, ScrollRestoration } from "react-router-dom";
+import { AppNavbar } from "@/components/navbar";
 import { useAuthStore } from "@/store/auth.store";
 
 // Common layout for every page. The session is checked once when the app
@@ -14,12 +15,7 @@ export function RootLayout() {
 
 	return (
 		<div className="d-flex flex-column min-vh-100">
-			{/* TODO (09 - feat/navbar): replace with <Navbar /> */}
-			<header className="border-bottom">
-				<Container className="py-3">
-					<strong>Doble Eje</strong>
-				</Container>
-			</header>
+			<AppNavbar />
 
 			<main className="flex-grow-1">
 				<Outlet />

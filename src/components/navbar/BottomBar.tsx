@@ -1,11 +1,27 @@
 import { Container, Nav } from "react-bootstrap";
-import type { NavHrefs } from "./AppNavbar";
+import logo from "@/assets/images/Isotipo_Dark_Minimalist.png";
+import type { NavHrefs, Theme } from "./AppNavbar";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 interface BottomBarProps {
   hrefs: NavHrefs;
+  isOpen: boolean;
+  onNavigate: () => void;
+  theme: Theme;
+  onToggleTheme: () => void;
+  isAuthenticated: boolean;
+  onLogout: () => void;
 }
 
-export function BottomBar({ hrefs }: BottomBarProps) {
+export function BottomBar({
+  hrefs,
+  isOpen,
+  onNavigate,
+  theme,
+  onToggleTheme,
+  isAuthenticated,
+  onLogout,
+}: BottomBarProps) {
   const navItems = [
     { label: "INICIO", href: hrefs.home },
     { label: "PRODUCTOS", href: hrefs.products },
@@ -17,20 +33,96 @@ export function BottomBar({ hrefs }: BottomBarProps) {
   ] as const;
 
   return (
-    <div className="navbar-doble__bottombar">
-      <Container>
-        <Nav className="navbar-doble__nav" aria-label="Navegación principal">
-          {navItems.map((item) => (
-            <Nav.Item key={item.label}>
-              <Nav.Link
-                className={`navbar-doble__nav-link${"highlighted" in item && item.highlighted ? " navbar-doble__nav-link--highlight" : ""}`}
-                href={item.href}
-              >
-                {item.label}
-              </Nav.Link>
-            </Nav.Item>
-          ))}
-        </Nav>
+    <div className={`navbar-doble__bottombar${isOpen ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="navbar-doble__menu-backdrop"
+        aria-label="Cerrar menú"
+        onClick={onNavigate}
+        tabIndex={isOpen ? 0 : -1}
+      />
+      <Container className="navbar-doble__bottombar-inner">
+        <div
+          id="navbar-doble-nav"
+          className={`navbar-doble__drawer${isOpen ? " is-open" : ""}`}
+          aria-label="Menú principal"
+        >
+          <div className="navbar-doble__drawer-header">
+            <a className="navbar-doble__drawer-brand" href={hrefs.home} onClick={onNavigate} aria-label="Ir al inicio">
+              <img className="navbar-doble__drawer-logo" src={logo} alt="" />
+              <span className="navbar-doble__brand-name">
+                <span className="navbar-doble__brand-title">DOBLE EJE</span>
+                <span className="navbar-doble__brand-subtitle">TOOLS</span>
+              </span>
+            </a>
+            <button type="button" className="navbar-doble__drawer-close" aria-label="Cerrar menú" onClick={onNavigate}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="navbar-doble__drawer-quick">
+            <div className="navbar-doble__drawer-row">
+              <span className="navbar-doble__drawer-row-label">
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  {theme === "dark" ? (
+                    <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor" />
+                  ) : (
+                    <circle cx="12" cy="12" r="4" fill="currentColor" />
+                  )}
+                </svg>
+                Apariencia
+              </span>
+              <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} />
+            </div>
+            <a
+              className="navbar-doble__drawer-action"
+              href={isAuthenticated ? hrefs.account : hrefs.login}
+              onClick={onNavigate}
+            >
+              <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z" fill="currentColor" />
+              </svg>
+              <span>{isAuthenticated ? "Mi Cuenta" : "Iniciar sesión"}</span>
+            </a>
+            <a className="navbar-doble__drawer-action" href={hrefs.favorites} onClick={onNavigate}>
+              <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 20.3 4.65 13A5.2 5.2 0 0 1 12 5.64 5.2 5.2 0 0 1 19.35 13L12 20.3zm0-2.12 6.3-6.25a3.7 3.7 0 1 0-5.23-5.23L12 7.77 10.93 6.7A3.7 3.7 0 1 0 5.7 11.93L12 18.18z" fill="currentColor" />
+              </svg>
+              <span>Favoritos</span>
+            </a>
+            {isAuthenticated && (
+              <button type="button" className="navbar-doble__drawer-action" onClick={onLogout}>
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M14 3.5h3A2.5 2.5 0 0 1 19.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3M10.5 8.5 14 12l-3.5 3.5M14 12H3.5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                </svg>
+                <span>Cerrar sesión</span>
+              </button>
+            )}
+          </div>
+
+          <Nav className="navbar-doble__nav" aria-label="Navegación principal">
+            {navItems.map((item) => (
+              <Nav.Item key={item.label}>
+                <Nav.Link
+                  className={`navbar-doble__nav-link${"highlighted" in item && item.highlighted ? " navbar-doble__nav-link--highlight" : ""}`}
+                  href={item.href}
+                  onClick={onNavigate}
+                >
+                  {item.label}
+                </Nav.Link>
+              </Nav.Item>
+            ))}
+          </Nav>
+        </div>
       </Container>
     </div>
   );

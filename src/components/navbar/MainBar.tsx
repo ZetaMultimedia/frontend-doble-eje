@@ -1,16 +1,34 @@
 import { type FormEvent, useState } from "react";
 import { Button, Container, Form } from "react-bootstrap";
 import logo from "@/assets/images/Isotipo_Dark_Minimalist.png";
-import type { NavHrefs } from "./AppNavbar";
+import type { NavHrefs, Theme } from "./AppNavbar";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 interface MainBarProps {
   cartCount?: number;
   onSearch?: (query: string) => void;
   hrefs: NavHrefs;
+  menuOpen: boolean;
+  onToggleMenu: () => void;
+  theme: Theme;
+  onToggleTheme: () => void;
+  isAuthenticated: boolean;
+  onLogout: () => void;
 }
 
-export function MainBar({ cartCount = 0, onSearch, hrefs }: MainBarProps) {
+export function MainBar({
+  cartCount = 0,
+  onSearch,
+  hrefs,
+  menuOpen,
+  onToggleMenu,
+  theme,
+  onToggleTheme,
+  isAuthenticated,
+  onLogout,
+}: MainBarProps) {
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -20,6 +38,23 @@ export function MainBar({ cartCount = 0, onSearch, hrefs }: MainBarProps) {
   return (
     <div className="navbar-doble__mainbar">
       <Container className="navbar-doble__mainbar-inner">
+        <button
+          type="button"
+          className="navbar-doble__menu-toggle"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={menuOpen}
+          aria-controls="navbar-doble-nav"
+          onClick={onToggleMenu}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            {menuOpen ? (
+              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            ) : (
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            )}
+          </svg>
+        </button>
+
         <a className="navbar-doble__brand" href={hrefs.home} aria-label="Ir al inicio">
           <img
             className="navbar-doble__logo"
@@ -32,7 +67,7 @@ export function MainBar({ cartCount = 0, onSearch, hrefs }: MainBarProps) {
           </span>
         </a>
 
-        <Form className="navbar-doble__search" role="search" onSubmit={handleSubmit}>
+        <Form className={`navbar-doble__search${searchOpen ? " is-open" : ""}`} role="search" onSubmit={handleSubmit}>
           <Form.Control
             className="navbar-doble__search-input"
             type="search"
@@ -52,15 +87,59 @@ export function MainBar({ cartCount = 0, onSearch, hrefs }: MainBarProps) {
         </Form>
 
         <div className="navbar-doble__actions" aria-label="Accesos de usuario">
-          <a className="navbar-doble__action navbar-doble__action--account" href={hrefs.account}>
+          <div className="navbar-doble__actions-theme">
+            <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} className="navbar-doble__theme-switch--bar" />
+          </div>
+
+          <button
+            type="button"
+            className="navbar-doble__action navbar-doble__action--button navbar-doble__search-toggle"
+            aria-label={searchOpen ? "Cerrar buscador" : "Abrir buscador"}
+            aria-expanded={searchOpen}
+            onClick={() => setSearchOpen((open) => !open)}
+          >
+            <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M10.5 4a6.5 6.5 0 1 0 4.02 11.6l3.44 3.44 1.06-1.06-3.44-3.44A6.5 6.5 0 0 0 10.5 4zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+
+          <a
+            className="navbar-doble__action navbar-doble__action--account"
+            href={isAuthenticated ? hrefs.account : hrefs.login}
+          >
             <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path
                 d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z"
                 fill="currentColor"
               />
             </svg>
-            <span className="navbar-doble__action-label">Mi Cuenta</span>
+            <span className="navbar-doble__action-label">
+              {isAuthenticated ? "Mi Cuenta" : "Iniciar sesión"}
+            </span>
           </a>
+
+          {isAuthenticated && (
+            <button
+              type="button"
+              className="navbar-doble__action navbar-doble__action--button navbar-doble__action--logout"
+              onClick={onLogout}
+            >
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M14 3.5h3A2.5 2.5 0 0 1 19.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3M10.5 8.5 14 12l-3.5 3.5M14 12H3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </svg>
+              <span className="navbar-doble__action-label">Cerrar sesión</span>
+            </button>
+          )}
 
           <a className="navbar-doble__action navbar-doble__action--favorites" href={hrefs.favorites}>
             <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -77,7 +156,7 @@ export function MainBar({ cartCount = 0, onSearch, hrefs }: MainBarProps) {
             <span className="navbar-doble__action-label">Favoritos</span>
           </a>
 
-          <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart}>
+          <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
             <span className="navbar-doble__cart-box">
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
