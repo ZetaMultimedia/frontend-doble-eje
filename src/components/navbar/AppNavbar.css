@@ -16,6 +16,9 @@
   font-family: "Inter", Arial, sans-serif;
 }
 
+/* White navbar: when the mockup is approved, override the tokens above here,
+   e.g. [data-bs-theme="light"] .navbar-doble { --de-black: #ffffff; ... } */
+
 /* Top bar */
 .navbar-doble__topbar {
   background: var(--de-topbar);
@@ -182,6 +185,7 @@
   width: min(100%, 460px);
   flex: 0 1 460px;
   margin: 0 auto;
+  position: relative;
 }
 
 .navbar-doble__search-input.navbar-doble__search-input {
@@ -233,6 +237,70 @@
   width: 20px;
   height: 20px;
   display: block;
+}
+
+/* Search suggestions */
+.navbar-doble__suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 1100;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #1f1f1f;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.navbar-doble__suggestions-status {
+  padding: 10px 12px;
+  color: var(--de-muted);
+  font-size: 13px;
+}
+
+.navbar-doble__suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  color: #f1f1f1;
+  text-decoration: none;
+}
+
+.navbar-doble__suggestion:hover,
+.navbar-doble__suggestion:focus-visible,
+.navbar-doble__suggestion.is-highlighted {
+  background: var(--de-red);
+  color: #ffffff;
+  outline: none;
+}
+
+.navbar-doble__suggestion-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar-doble__suggestion-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.navbar-doble__suggestion-meta > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .navbar-doble__actions {

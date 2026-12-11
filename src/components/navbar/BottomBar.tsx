@@ -1,6 +1,8 @@
+import { useEffect, useRef } from "react";
 import { Container, Nav } from "react-bootstrap";
 import { Link, NavLink } from "react-router-dom";
-import logo from "@/assets/images/Isotipo_Dark_Minimalist.png";
+import logoDark from "@/assets/brand/logo-dark.svg";
+import logoLight from "@/assets/brand/logo-light.svg";
 import type { NavHrefs, Theme } from "./AppNavbar";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -32,6 +34,18 @@ export function BottomBar({
     { label: "CONTACTO", to: hrefs.contact },
   ] as const;
 
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const logoSrc = theme === "dark" ? logoLight : logoDark;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement;
+    closeButtonRef.current?.focus();
+    return () => {
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+    };
+  }, [isOpen]);
+
   return (
     <div className={`navbar-doble__bottombar${isOpen ? " is-open" : ""}`}>
       <button
@@ -46,16 +60,24 @@ export function BottomBar({
           id="navbar-doble-nav"
           className={`navbar-doble__drawer${isOpen ? " is-open" : ""}`}
           aria-label="Menú principal"
+          role={isOpen ? "dialog" : undefined}
+          aria-modal={isOpen ? true : undefined}
         >
           <div className="navbar-doble__drawer-header">
             <Link className="navbar-doble__drawer-brand" to={hrefs.home} onClick={onNavigate} aria-label="Ir al inicio">
-              <img className="navbar-doble__drawer-logo" src={logo} alt="" />
+              <img className="navbar-doble__drawer-logo" src={logoSrc} alt="" />
               <span className="navbar-doble__brand-name">
                 <span className="navbar-doble__brand-title">DOBLE EJE</span>
                 <span className="navbar-doble__brand-subtitle">TOOLS</span>
               </span>
             </Link>
-            <button type="button" className="navbar-doble__drawer-close" aria-label="Cerrar menú" onClick={onNavigate}>
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="navbar-doble__drawer-close"
+              aria-label="Cerrar menú"
+              onClick={onNavigate}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>

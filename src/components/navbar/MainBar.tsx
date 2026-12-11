@@ -1,13 +1,15 @@
-import { type FormEvent, useState } from "react";
-import { Button, Container, Form } from "react-bootstrap";
+import { useState } from "react";
+import { Container } from "react-bootstrap";
 import { Link } from "react-router-dom";
-import logo from "@/assets/images/Isotipo_Dark_Minimalist.png";
+import logoDark from "@/assets/brand/logo-dark.svg";
+import logoLight from "@/assets/brand/logo-light.svg";
 import type { NavHrefs, Theme } from "./AppNavbar";
+import { SearchBar } from "./SearchBar";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 interface MainBarProps {
   cartCount?: number;
-  onSearch?: (query: string) => void;
+  onSearch: (query: string) => void;
   hrefs: NavHrefs;
   menuOpen: boolean;
   onToggleMenu: () => void;
@@ -30,13 +32,8 @@ export function MainBar({
   isAdmin,
   onLogout,
 }: MainBarProps) {
-  const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onSearch?.(query.trim());
-  };
+  const logoSrc = theme === "dark" ? logoLight : logoDark;
 
   return (
     <div className="navbar-doble__mainbar">
@@ -61,7 +58,7 @@ export function MainBar({
         <Link className="navbar-doble__brand" to={hrefs.home} aria-label="Ir al inicio">
           <img
             className="navbar-doble__logo"
-            src={logo}
+            src={logoSrc}
             alt="Isotipo DOBLE EJE TOOLS"
           />
           <span className="navbar-doble__brand-name">
@@ -70,24 +67,7 @@ export function MainBar({
           </span>
         </Link>
 
-        <Form className={`navbar-doble__search${searchOpen ? " is-open" : ""}`} role="search" onSubmit={handleSubmit}>
-          <Form.Control
-            className="navbar-doble__search-input"
-            type="search"
-            placeholder="Buscar"
-            aria-label="Buscar productos"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <Button className="navbar-doble__search-button" type="submit" aria-label="Buscar">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path
-                d="M10.5 4a6.5 6.5 0 1 0 4.02 11.6l3.44 3.44 1.06-1.06-3.44-3.44A6.5 6.5 0 0 0 10.5 4zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"
-                fill="currentColor"
-              />
-            </svg>
-          </Button>
-        </Form>
+        <SearchBar open={searchOpen} onSubmit={onSearch} />
 
         <div className="navbar-doble__actions" aria-label="Accesos de usuario">
           <button

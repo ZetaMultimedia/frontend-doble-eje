@@ -12,9 +12,9 @@ export function TopBar({ hrefs, isAuthenticated }: TopBarProps) {
     <div className="navbar-doble__topbar">
       <Container className="navbar-doble__topbar-inner">
         <div className="navbar-doble__topbar-left">
-          <a className="navbar-doble__topbar-link" href={hrefs.customerService}>
+          <Link className="navbar-doble__topbar-link" to={hrefs.customerService}>
             Atención al Cliente
-          </a>
+          </Link>
           <span className="navbar-doble__topbar-divider" aria-hidden="true" />
           <span className="navbar-doble__topbar-item">
             <svg

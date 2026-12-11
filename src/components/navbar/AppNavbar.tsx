@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PATHS } from "@/router/paths";
+import { PATHS, catalogSearchPath } from "@/router/paths";
 import { ADMIN_ROLES, useAuthStore } from "@/store/auth.store";
 import { selectCartCount, useCartStore } from "@/store/cart.store";
 import { BottomBar } from "./BottomBar";
@@ -13,8 +13,8 @@ const NAV_HREFS = {
   catalog: PATHS.catalog,
   about: PATHS.about,
   contact: PATHS.contact,
-  customerService: "#",
-  account: "#",
+  customerService: PATHS.contact,
+  account: PATHS.purchases,
   login: PATHS.login,
   purchases: PATHS.purchases,
   admin: PATHS.admin,
@@ -27,11 +27,7 @@ export type Theme = "light" | "dark";
 
 const THEME_KEY = "de-theme";
 
-interface AppNavbarProps {
-  onSearch?: (query: string) => void;
-}
-
-export function AppNavbar({ onSearch }: AppNavbarProps) {
+export function AppNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => {
     const stored = localStorage.getItem(THEME_KEY);
@@ -59,8 +55,22 @@ export function AppNavbar({ onSearch }: AppNavbarProps) {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [menuOpen]);
+
   const toggleTheme = () => setTheme((current) => (current === "dark" ? "light" : "dark"));
   const closeMenu = () => setMenuOpen(false);
+
+  const handleSearch = (query: string) => {
+    const trimmed = query.trim();
+    navigate(trimmed ? catalogSearchPath(trimmed) : PATHS.catalog);
+  };
 
   const handleLogout = async () => {
     closeMenu();
@@ -73,7 +83,7 @@ export function AppNavbar({ onSearch }: AppNavbarProps) {
       <TopBar hrefs={NAV_HREFS} isAuthenticated={isAuthenticated} />
       <MainBar
         cartCount={cartCount}
-        onSearch={onSearch}
+        onSearch={handleSearch}
         hrefs={NAV_HREFS}
         menuOpen={menuOpen}
         onToggleMenu={() => setMenuOpen((open) => !open)}
