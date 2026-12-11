@@ -14,8 +14,9 @@ export function getRedirectTarget(location: Location): string {
 }
 
 // Use it in the Login (and Register) page after a successful login:
+//   const login = useAuthStore((state) => state.login);
 //   const redirectAfterLogin = useRedirectAfterLogin();
-//   setUser(data.user); redirectAfterLogin();
+//   await login({ email, password }); redirectAfterLogin();
 export function useRedirectAfterLogin() {
 	const location = useLocation();
 	const navigate = useNavigate();
