@@ -1,20 +1,22 @@
 import { useEffect } from "react";
 import { Container } from "react-bootstrap";
-import { Outlet, ScrollRestoration } from "react-router-dom";
+import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { AppNavbar } from "@/components/navbar";
+import { PATHS } from "@/router/paths";
 import { useAuthStore } from "@/store/auth.store";
 
 // Common layout for every page. The session is checked once when the app
 // loads, so reloading the page keeps the user logged in.
 export function RootLayout() {
 	const checkSession = useAuthStore((state) => state.checkSession);
+	const isHome = useLocation().pathname === PATHS.home;
 
 	useEffect(() => {
 		void checkSession();
 	}, [checkSession]);
 
 	return (
-		<div className="d-flex flex-column min-vh-100">
+		<div className={`d-flex flex-column min-vh-100 ${isHome ? "bg-body text-body" : ""}`}>
 			<AppNavbar />
 
 			<main className="flex-grow-1">

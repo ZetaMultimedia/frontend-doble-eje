@@ -1,0 +1,176 @@
+import { useState } from "react";
+import { Alert, Badge, Button, Spinner, Table } from "react-bootstrap";
+import { ApiError } from "@/api/errors";
+import { useCategories, useDeleteCategory, useUpdateCategory } from "@/api/hooks/useCategories";
+import type { Category } from "@/api/types";
+import { CategoryFormModal } from "./CategoryFormModal";
+import { ConfirmModal } from "./ConfirmModal";
+
+type FormState = { mode: "create" } | { mode: "edit"; category: Category } | null;
+
+function errorMessage(error: unknown) {
+	if (error instanceof ApiError && error.status === 409) {
+		return "Esta categoría tiene productos asociados, así que no se puede eliminar. Desactivala para ocultarla de la tienda.";
+	}
+	return error instanceof ApiError ? error.message : "Algo salió mal. Probá de nuevo.";
+}
+
+export function CategoriesTab({ onNotice }: { onNotice: (message: string) => void }) {
+	const categories = useCategories({ includeInactive: true });
+	const updateCategory = useUpdateCategory();
+	const deleteCategory = useDeleteCategory();
+	const [form, setForm] = useState<FormState>(null);
+	const [toDelete, setToDelete] = useState<Category | null>(null);
+
+	const toggleActive = (category: Category) => {
+		const isActive = !category.isActive;
+		updateCategory.mutate(
+			{ id: category._id, changes: { isActive } },
+			{
+				onSuccess: () =>
+					onNotice(
+						isActive
+							? `La categoría "${category.name}" está activa.`
+							: `Desactivaste la categoría "${category.name}".`,
+					),
+				onError: (error) => onNotice(`No se pudo cambiar el estado: ${errorMessage(error)}`),
+			},
+		);
+	};
+
+	const confirmDelete = () => {
+		if (!toDelete) return;
+		deleteCategory.mutate(toDelete._id, {
+			onSuccess: () => {
+				onNotice(`Eliminaste la categoría "${toDelete.name}".`);
+				setToDelete(null);
+			},
+		});
+	};
+
+	return (
+		<>
+			<div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+				<p className="small text-body-secondary mb-0 me-auto">
+					Las categorías inactivas no se muestran en la tienda ni se pueden elegir en productos nuevos.
+				</p>
+				<Button variant="primary" onClick={() => setForm({ mode: "create" })}>
+					Nueva categoría
+				</Button>
+			</div>
+
+			{categories.isPending ? (
+				<div className="d-flex justify-content-center py-5">
+					<Spinner animation="border" role="status">
+						<span className="visually-hidden">Cargando categorías…</span>
+					</Spinner>
+				</div>
+			) : categories.isError ? (
+				<Alert variant="danger" className="d-flex flex-wrap align-items-center gap-3">
+					<span className="me-auto">
+						No pudimos cargar las categorías. {errorMessage(categories.error)}
+					</span>
+					<Button variant="outline-primary" onClick={() => void categories.refetch()}>
+						Reintentar
+					</Button>
+				</Alert>
+			) : categories.data.length === 0 ? (
+				<div className="text-center py-5 border rounded">
+					<p className="mb-3 text-body-secondary">Todavía no hay categorías.</p>
+					<Button variant="primary" onClick={() => setForm({ mode: "create" })}>
+						Crear la primera categoría
+					</Button>
+				</div>
+			) : (
+				<Table responsive hover className="align-middle">
+					<thead>
+						<tr>
+							<th scope="col">Nombre</th>
+							<th scope="col">Descripción</th>
+							<th scope="col">Estado</th>
+							<th scope="col" className="text-end">
+								Acciones
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{categories.data.map((category) => (
+							<tr key={category._id}>
+								<td className="fw-semibold">{category.name}</td>
+								<td className="text-body-secondary small">{category.description || "—"}</td>
+								<td>
+									{category.isActive ? (
+										<Badge bg="success">Activa</Badge>
+									) : (
+										<Badge bg="secondary">Inactiva</Badge>
+									)}
+								</td>
+								<td className="text-end text-nowrap">
+									<Button
+										size="sm"
+										variant="outline-primary"
+										className="me-1"
+										onClick={() => setForm({ mode: "edit", category })}
+										aria-label={`Editar ${category.name}`}
+									>
+										Editar
+									</Button>
+									<Button
+										size="sm"
+										variant={category.isActive ? "outline-secondary" : "outline-success"}
+										className="me-1"
+										disabled={updateCategory.isPending}
+										onClick={() => toggleActive(category)}
+										aria-label={`${category.isActive ? "Desactivar" : "Activar"} ${category.name}`}
+									>
+										{category.isActive ? "Desactivar" : "Activar"}
+									</Button>
+									<Button
+										size="sm"
+										variant="outline-danger"
+										onClick={() => {
+											deleteCategory.reset();
+											setToDelete(category);
+										}}
+										aria-label={`Eliminar ${category.name}`}
+									>
+										Eliminar
+									</Button>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</Table>
+			)}
+
+			{form && (
+				<CategoryFormModal
+					key={form.mode === "edit" ? form.category._id : "new"}
+					category={form.mode === "edit" ? form.category : undefined}
+					onClose={() => setForm(null)}
+					onSaved={(message) => {
+						setForm(null);
+						onNotice(message);
+					}}
+				/>
+			)}
+
+			<ConfirmModal
+				show={Boolean(toDelete)}
+				title="Eliminar categoría"
+				confirmLabel="Eliminar"
+				pending={deleteCategory.isPending}
+				error={deleteCategory.isError ? errorMessage(deleteCategory.error) : null}
+				onConfirm={confirmDelete}
+				onCancel={() => setToDelete(null)}
+			>
+				<p className="mb-2">
+					¿Eliminar la categoría <strong>{toDelete?.name}</strong>?
+				</p>
+				<p className="small text-body-secondary mb-0">
+					Solo se puede eliminar si no tiene productos. Si los tiene, desactivala.
+				</p>
+			</ConfirmModal>
+		</>
+	);
+}
