@@ -1,0 +1,335 @@
+import { useState } from "react";
+import { Alert, Badge, Button, Col, Form, Pagination, Row, Spinner, Table } from "react-bootstrap";
+import { Link } from "react-router-dom";
+import { ApiError } from "@/api/errors";
+import { useCategories } from "@/api/hooks/useCategories";
+import { useDeleteProduct, useProducts, useUpdateProduct } from "@/api/hooks/useProducts";
+import type { Product } from "@/api/types";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { productDetailPath } from "@/router/paths";
+import { formatPrice, productCategoryName } from "@/utils/format";
+import { ConfirmModal } from "./ConfirmModal";
+import { ProductFormModal } from "./ProductFormModal";
+
+const PAGE_SIZE = 10;
+const LOW_STOCK = 5;
+
+type FormState = { mode: "create" } | { mode: "edit"; product: Product } | null;
+
+function errorMessage(error: unknown) {
+	return error instanceof ApiError ? error.message : "Algo salió mal. Probá de nuevo.";
+}
+
+export function ProductsTab({ onNotice }: { onNotice: (message: string) => void }) {
+	const [search, setSearch] = useState("");
+	const [category, setCategory] = useState("");
+	const [page, setPage] = useState(1);
+	const [form, setForm] = useState<FormState>(null);
+	const [toDelete, setToDelete] = useState<Product | null>(null);
+	const debouncedSearch = useDebouncedValue(search.trim());
+
+	const products = useProducts({
+		page,
+		limit: PAGE_SIZE,
+		search: debouncedSearch || undefined,
+		category: category || undefined,
+		sort: "newest",
+		includeInactive: true,
+	});
+	const categories = useCategories({ includeInactive: true });
+	const deleteProduct = useDeleteProduct();
+	const updateProduct = useUpdateProduct();
+
+	const data = products.data;
+	const filtering = Boolean(debouncedSearch || category);
+
+	const reactivate = (product: Product) => {
+		updateProduct.mutate(
+			{ id: product._id, changes: { active: true } },
+			{
+				onSuccess: () => onNotice(`"${product.name}" vuelve a estar visible en la tienda.`),
+				onError: (error) => onNotice(`No se pudo reactivar: ${errorMessage(error)}`),
+			},
+		);
+	};
+
+	const confirmDelete = () => {
+		if (!toDelete) return;
+		deleteProduct.mutate(toDelete._id, {
+			onSuccess: () => {
+				onNotice(`Eliminaste "${toDelete.name}" de la tienda.`);
+				setToDelete(null);
+			},
+		});
+	};
+
+	// If a filter or a deletion leaves the current page empty, go back one.
+	if (data && page > 1 && data.items.length === 0 && data.totalPages > 0 && page > data.totalPages) {
+		setPage(data.totalPages);
+	}
+
+	return (
+		<>
+			<Row className="g-2 align-items-end mb-3">
+				<Col xs={12} md={5}>
+					<Form.Group controlId="admin-products-search">
+						<Form.Label className="small text-body-secondary mb-1">Buscar</Form.Label>
+						<Form.Control
+							type="search"
+							placeholder="Nombre del producto"
+							value={search}
+							maxLength={100}
+							onChange={(event) => {
+								setSearch(event.target.value);
+								setPage(1);
+							}}
+						/>
+					</Form.Group>
+				</Col>
+				<Col xs={12} sm={7} md={4}>
+					<Form.Group controlId="admin-products-category">
+						<Form.Label className="small text-body-secondary mb-1">Categoría</Form.Label>
+						<Form.Select
+							value={category}
+							onChange={(event) => {
+								setCategory(event.target.value);
+								setPage(1);
+							}}
+						>
+							<option value="">Todas</option>
+							{categories.data?.map((item) => (
+								<option key={item._id} value={item._id}>
+									{item.name}
+									{item.isActive ? "" : " (inactiva)"}
+								</option>
+							))}
+						</Form.Select>
+					</Form.Group>
+				</Col>
+				<Col xs={12} sm={5} md={3} className="d-grid">
+					<Button variant="primary" onClick={() => setForm({ mode: "create" })}>
+						Nuevo producto
+					</Button>
+				</Col>
+			</Row>
+
+			{products.isError && !products.isFetching ? (
+				<Alert variant="danger" className="d-flex flex-wrap align-items-center gap-3">
+					<span className="me-auto">No pudimos cargar los productos. {errorMessage(products.error)}</span>
+					<Button variant="outline-primary" onClick={() => void products.refetch()}>
+						Reintentar
+					</Button>
+				</Alert>
+			) : !data ? (
+				<div className="d-flex justify-content-center py-5">
+					<Spinner animation="border" role="status">
+						<span className="visually-hidden">Cargando productos…</span>
+					</Spinner>
+				</div>
+			) : data.items.length === 0 ? (
+				<div className="text-center py-5 border rounded">
+					<p className="mb-3 text-body-secondary">
+						{filtering
+							? "No hay productos que coincidan con la búsqueda."
+							: "Todavía no hay productos cargados."}
+					</p>
+					{filtering ? (
+						<Button
+							variant="outline-secondary"
+							onClick={() => {
+								setSearch("");
+								setCategory("");
+								setPage(1);
+							}}
+						>
+							Limpiar filtros
+						</Button>
+					) : (
+						<Button variant="primary" onClick={() => setForm({ mode: "create" })}>
+							Cargar el primer producto
+						</Button>
+					)}
+				</div>
+			) : (
+				<>
+					<p className="small text-body-secondary mb-2" aria-live="polite">
+						{data.total} {data.total === 1 ? "producto" : "productos"}
+						{products.isPlaceholderData && " · actualizando…"}
+					</p>
+					<div className={products.isPlaceholderData ? "opacity-50" : undefined}>
+						<Table responsive hover className="align-middle">
+							<thead>
+								<tr>
+									<th scope="col" className="visually-hidden">
+										Imagen
+									</th>
+									<th scope="col">Producto</th>
+									<th scope="col" className="text-end">
+										Precio
+									</th>
+									<th scope="col" className="text-end">
+										Stock
+									</th>
+									<th scope="col">Estado</th>
+									<th scope="col" className="text-end">
+										Acciones
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								{data.items.map((product) => (
+									<tr key={product._id}>
+										<td style={{ width: 64 }}>
+											{product.images[0] ? (
+												<img
+													src={product.images[0].url}
+													alt=""
+													width={48}
+													height={48}
+													className="rounded border object-fit-cover"
+												/>
+											) : (
+												<div
+													className="rounded border bg-body-tertiary"
+													style={{ width: 48, height: 48 }}
+													aria-hidden="true"
+												/>
+											)}
+										</td>
+										<td>
+											<div className="fw-semibold">{product.name}</div>
+											<div className="small text-body-secondary">
+												{productCategoryName(product) ?? "Sin categoría"}
+											</div>
+										</td>
+										<td className="text-end text-nowrap">
+											{formatPrice(product.price, product.currency)}
+										</td>
+										<td className="text-end">
+											<span
+												className={
+													product.stock === 0
+														? "text-danger fw-semibold"
+														: product.stock <= LOW_STOCK
+															? "text-warning-emphasis fw-semibold"
+															: undefined
+												}
+											>
+												{product.stock}
+											</span>
+										</td>
+										<td>
+											{product.active ? (
+												<Badge bg="success">Activo</Badge>
+											) : (
+												<Badge bg="secondary">Inactivo</Badge>
+											)}
+										</td>
+										<td className="text-end text-nowrap">
+											<Button
+												size="sm"
+												variant="outline-primary"
+												className="me-1"
+												onClick={() => setForm({ mode: "edit", product })}
+												aria-label={`Editar ${product.name}`}
+											>
+												Editar
+											</Button>
+											{product.active ? (
+												<>
+													<Link
+														to={productDetailPath(product._id)}
+														className="btn btn-sm btn-outline-secondary me-1"
+														aria-label={`Ver ${product.name} en la tienda`}
+													>
+														Ver
+													</Link>
+													<Button
+														size="sm"
+														variant="outline-danger"
+														onClick={() => {
+															deleteProduct.reset();
+															setToDelete(product);
+														}}
+														aria-label={`Eliminar ${product.name}`}
+													>
+														Eliminar
+													</Button>
+												</>
+											) : (
+												<Button
+													size="sm"
+													variant="outline-success"
+													disabled={updateProduct.isPending}
+													onClick={() => reactivate(product)}
+													aria-label={`Reactivar ${product.name}`}
+												>
+													Reactivar
+												</Button>
+											)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</Table>
+					</div>
+
+					{data.totalPages > 1 && (
+						<Pagination className="justify-content-center" aria-label="Páginas de productos">
+							<Pagination.Prev
+								disabled={page <= 1}
+								onClick={() => setPage(page - 1)}
+								aria-label="Página anterior"
+							/>
+							{Array.from({ length: data.totalPages }, (_, index) => index + 1).map((number) => (
+								<Pagination.Item
+									key={number}
+									active={number === page}
+									onClick={() => setPage(number)}
+								>
+									{number}
+								</Pagination.Item>
+							))}
+							<Pagination.Next
+								disabled={page >= data.totalPages}
+								onClick={() => setPage(page + 1)}
+								aria-label="Página siguiente"
+							/>
+						</Pagination>
+					)}
+				</>
+			)}
+
+			{form && (
+				<ProductFormModal
+					key={form.mode === "edit" ? form.product._id : "new"}
+					product={form.mode === "edit" ? form.product : undefined}
+					categories={categories.data ?? []}
+					onClose={() => setForm(null)}
+					onSaved={(message) => {
+						setForm(null);
+						onNotice(message);
+					}}
+				/>
+			)}
+
+			<ConfirmModal
+				show={Boolean(toDelete)}
+				title="Eliminar producto"
+				confirmLabel="Eliminar"
+				pending={deleteProduct.isPending}
+				error={deleteProduct.isError ? errorMessage(deleteProduct.error) : null}
+				onConfirm={confirmDelete}
+				onCancel={() => setToDelete(null)}
+			>
+				<p className="mb-2">
+					¿Eliminar <strong>{toDelete?.name}</strong> de la tienda?
+				</p>
+				<p className="small text-body-secondary mb-0">
+					Deja de mostrarse en el catálogo, pero las compras anteriores lo siguen mostrando. Queda
+					como inactivo y podés reactivarlo cuando quieras.
+				</p>
+			</ConfirmModal>
+		</>
+	);
+}

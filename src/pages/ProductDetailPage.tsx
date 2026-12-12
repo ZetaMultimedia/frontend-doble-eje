@@ -1,46 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Badge, Button, Col, Container, Form, InputGroup, Row, Spinner } from "react-bootstrap";
 import { Link, useParams } from "react-router-dom";
+import { ApiError } from "@/api/errors";
+import { useProduct } from "@/api/hooks/useProducts";
+import type { Product } from "@/api/types";
 import logo from "@/assets/brand/logo-dark.svg";
 import { PATHS } from "@/router/paths";
 
-// Shape returned by GET /api/products/:id (category populated with its name).
-interface ProductImage {
-	url: string;
-	public_id: string;
-}
-
-interface Product {
-	_id: string;
-	name: string;
-	description: string;
-	price: number;
-	currency: "ARS" | "USD";
-	stock: number;
-	category_id: { _id: string; name: string } | string | null;
-	images: ProductImage[];
-}
-
-type LoadState =
-	| { kind: "loading" }
-	| { kind: "ready"; product: Product }
-	| { kind: "not-found" }
-	| { kind: "error" };
-
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
 const LOW_STOCK = 5;
-
-// TODO (23 - feat/api-client): move this request to the products service.
-async function fetchProduct(id: string, signal: AbortSignal): Promise<LoadState> {
-	const res = await fetch(`${API_URL}/products/${encodeURIComponent(id)}`, {
-		credentials: "include",
-		signal,
-	});
-	// 400 = malformed id, 404 = missing or inactive: both read as "not found".
-	if (res.status === 404 || res.status === 400) return { kind: "not-found" };
-	if (!res.ok) return { kind: "error" };
-	return { kind: "ready", product: (await res.json()) as Product };
-}
 
 function formatPrice(price: number, currency: Product["currency"]) {
 	return new Intl.NumberFormat("es-AR", {
@@ -56,27 +23,10 @@ function categoryName(category: Product["category_id"]) {
 
 export function ProductDetailPage() {
 	const { id = "" } = useParams();
-	const [reloadKey, setReloadKey] = useState(0);
-	// The result is tagged with the request it answers, so "loading" is derived:
-	// a new id or a retry shows the spinner until its own result arrives.
-	const requestKey = `${id}:${reloadKey}`;
-	const [result, setResult] = useState<{ key: string; state: LoadState } | null>(null);
-	const state: LoadState = result?.key === requestKey ? result.state : { kind: "loading" };
+	const { data: product, error, isPending, isError, refetch, isRefetching } = useProduct(id);
 
-	useEffect(() => {
-		const controller = new AbortController();
-		fetchProduct(id, controller.signal)
-			.then((loaded) => setResult({ key: requestKey, state: loaded }))
-			.catch((error: unknown) => {
-				if (!controller.signal.aborted) {
-					console.error("Error al cargar el producto", error);
-					setResult({ key: requestKey, state: { kind: "error" } });
-				}
-			});
-		return () => controller.abort();
-	}, [id, requestKey]);
-
-	if (state.kind === "loading") {
+	// Spinner on the first load and while retrying after an error.
+	if (isPending || (isError && isRefetching)) {
 		return (
 			<Container className="py-5 d-flex justify-content-center">
 				<Spinner animation="border" role="status">
@@ -86,7 +36,8 @@ export function ProductDetailPage() {
 		);
 	}
 
-	if (state.kind === "not-found") {
+	// 400 = malformed id, 404 = missing or inactive: both read as "not found".
+	if (isError && error instanceof ApiError && (error.status === 404 || error.status === 400)) {
 		return (
 			<Container className="py-5 text-center">
 				<h1 className="h2">Producto no encontrado</h1>
@@ -100,12 +51,12 @@ export function ProductDetailPage() {
 		);
 	}
 
-	if (state.kind === "error") {
+	if (isError || !product) {
 		return (
 			<Container className="py-5">
 				<Alert variant="danger" className="d-flex flex-wrap align-items-center gap-3">
 					<span className="me-auto">No pudimos cargar el producto. Probá de nuevo en un momento.</span>
-					<Button variant="outline-primary" onClick={() => setReloadKey((key) => key + 1)}>
+					<Button variant="outline-primary" onClick={() => void refetch()}>
 						Reintentar
 					</Button>
 				</Alert>
@@ -114,7 +65,7 @@ export function ProductDetailPage() {
 	}
 
 	// key: a different product starts with the first image and quantity 1.
-	return <ProductDetail key={state.product._id} product={state.product} />;
+	return <ProductDetail key={product._id} product={product} />;
 }
 
 function ProductDetail({ product }: { product: Product }) {
