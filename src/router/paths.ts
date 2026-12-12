@@ -19,3 +19,10 @@ export const PATHS = {
 export function productDetailPath(id: string) {
 	return PATHS.productDetail.replace(":id", encodeURIComponent(id));
 }
+
+// Catalog filtered by a text query. The parameter name matches the backend
+// (GET /products?search=), so the catalog page can read it with useSearchParams.
+export function catalogSearchPath(query: string) {
+	const params = new URLSearchParams({ search: query });
+	return `${PATHS.catalog}?${params.toString()}`;
+}
