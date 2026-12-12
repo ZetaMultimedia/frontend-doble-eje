@@ -18,6 +18,7 @@ const NAV_HREFS = {
   login: PATHS.login,
   purchases: PATHS.purchases,
   admin: PATHS.admin,
+  adminUsers: PATHS.adminUsers,
   favorites: "#",
   cart: "#",
 } as const;
@@ -39,6 +40,7 @@ export function AppNavbar() {
   const logout = useAuthStore((state) => state.logout);
   const isAuthenticated = status === "authenticated" && user !== null;
   const isAdmin = user !== null && ADMIN_ROLES.includes(user.role);
+  const isMasterAdmin = user?.role === "MASTER_ADMIN";
 
   const cartCount = useCartStore(selectCartCount);
   const navigate = useNavigate();
@@ -80,7 +82,11 @@ export function AppNavbar() {
 
   return (
     <header className="navbar-doble">
-      <TopBar hrefs={NAV_HREFS} isAuthenticated={isAuthenticated} />
+      <TopBar
+        hrefs={NAV_HREFS}
+        isAuthenticated={isAuthenticated}
+        isMasterAdmin={isMasterAdmin}
+      />
       <MainBar
         cartCount={cartCount}
         onSearch={handleSearch}
@@ -91,6 +97,7 @@ export function AppNavbar() {
         onToggleTheme={toggleTheme}
         isAuthenticated={isAuthenticated}
         isAdmin={isAdmin}
+        isMasterAdmin={isMasterAdmin}
         onLogout={handleLogout}
       />
       <BottomBar
@@ -101,6 +108,7 @@ export function AppNavbar() {
         onToggleTheme={toggleTheme}
         isAuthenticated={isAuthenticated}
         isAdmin={isAdmin}
+        isMasterAdmin={isMasterAdmin}
         onLogout={handleLogout}
       />
     </header>

@@ -14,6 +14,7 @@ interface BottomBarProps {
   onToggleTheme: () => void;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isMasterAdmin: boolean;
   onLogout: () => void;
 }
 
@@ -25,6 +26,7 @@ export function BottomBar({
   onToggleTheme,
   isAuthenticated,
   isAdmin,
+  isMasterAdmin,
   onLogout,
 }: BottomBarProps) {
   const navItems = [
@@ -113,7 +115,7 @@ export function BottomBar({
                 <span>Iniciar sesión</span>
               </Link>
             )}
-            {isAuthenticated && (
+            {isAuthenticated && !isMasterAdmin && (
               <Link className="navbar-doble__drawer-action" to={hrefs.purchases} onClick={onNavigate}>
                 <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path
@@ -139,7 +141,18 @@ export function BottomBar({
                     fill="none"
                   />
                 </svg>
-                <span>Panel admin</span>
+                <span>{isMasterAdmin ? "Panel de Master Administrador" : "Panel admin"}</span>
+              </Link>
+            )}
+            {isMasterAdmin && (
+              <Link className="navbar-doble__drawer-action" to={hrefs.adminUsers} onClick={onNavigate}>
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-3c0-2.48-2.68-4.5-6-4.5zM17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 1.5c-1.1 0-2.1.25-2.9.7.55.6.9 1.4.9 2.3V20h6v-3c0-2.48-1.8-4.5-4-4.5z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <span>Usuarios</span>
               </Link>
             )}
             <a className="navbar-doble__drawer-action" href={hrefs.favorites} onClick={onNavigate}>

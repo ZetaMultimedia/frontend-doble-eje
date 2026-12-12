@@ -17,6 +17,7 @@ interface MainBarProps {
   onToggleTheme: () => void;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isMasterAdmin: boolean;
   onLogout: () => void;
 }
 
@@ -30,6 +31,7 @@ export function MainBar({
   onToggleTheme,
   isAuthenticated,
   isAdmin,
+  isMasterAdmin,
   onLogout,
 }: MainBarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -100,18 +102,20 @@ export function MainBar({
             <span className="navbar-doble__action-label">Favoritos</span>
           </a>
 
-          <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
-            <span className="navbar-doble__cart-box">
-              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M7 18a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM3 4h2l.6 2H20a1 1 0 0 1 .96 1.27l-1.5 5A1 1 0 0 1 18.5 13H8.42l-.35 1.4.03.1H19v1.5H7.5a1 1 0 0 1-.97-1.24L7.2 12.1 5.1 5.5H3V4zm3.2 3.5.97 4h10.86l1.2-4H6.2z"
-                  fill="currentColor"
-                />
-              </svg>
-              {cartCount > 0 && <span className="navbar-doble__cart-count">{cartCount}</span>}
-            </span>
-            <span className="navbar-doble__action-label">Mi Carrito</span>
-          </a>
+          {!isMasterAdmin && (
+            <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
+              <span className="navbar-doble__cart-box">
+                <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M7 18a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM3 4h2l.6 2H20a1 1 0 0 1 .96 1.27l-1.5 5A1 1 0 0 1 18.5 13H8.42l-.35 1.4.03.1H19v1.5H7.5a1 1 0 0 1-.97-1.24L7.2 12.1 5.1 5.5H3V4zm3.2 3.5.97 4h10.86l1.2-4H6.2z"
+                    fill="currentColor"
+                  />
+                </svg>
+                {cartCount > 0 && <span className="navbar-doble__cart-count">{cartCount}</span>}
+              </span>
+              <span className="navbar-doble__action-label">Mi Carrito</span>
+            </a>
+          )}
 
           {isAuthenticated ? (
             <Link className="navbar-doble__action navbar-doble__action--account" to={hrefs.account}>
@@ -135,7 +139,7 @@ export function MainBar({
             </Link>
           )}
 
-          {isAuthenticated && (
+          {isAuthenticated && !isMasterAdmin && (
             <Link className="navbar-doble__action navbar-doble__action--purchases" to={hrefs.purchases}>
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
@@ -162,7 +166,21 @@ export function MainBar({
                   fill="none"
                 />
               </svg>
-              <span className="navbar-doble__action-label">Admin</span>
+              <span className="navbar-doble__action-label">
+                {isMasterAdmin ? "Panel de Master Administrador" : "Admin"}
+              </span>
+            </Link>
+          )}
+
+          {isMasterAdmin && (
+            <Link className="navbar-doble__action navbar-doble__action--users" to={hrefs.adminUsers}>
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-3c0-2.48-2.68-4.5-6-4.5zM17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 1.5c-1.1 0-2.1.25-2.9.7.55.6.9 1.4.9 2.3V20h6v-3c0-2.48-1.8-4.5-4-4.5z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span className="navbar-doble__action-label">Usuarios</span>
             </Link>
           )}
 

@@ -5,9 +5,10 @@ import type { NavHrefs } from "./AppNavbar";
 interface TopBarProps {
   hrefs: NavHrefs;
   isAuthenticated: boolean;
+  isMasterAdmin: boolean;
 }
 
-export function TopBar({ hrefs, isAuthenticated }: TopBarProps) {
+export function TopBar({ hrefs, isAuthenticated, isMasterAdmin }: TopBarProps) {
   return (
     <div className="navbar-doble__topbar">
       <Container className="navbar-doble__topbar-inner">
@@ -39,9 +40,11 @@ export function TopBar({ hrefs, isAuthenticated }: TopBarProps) {
           <a className="navbar-doble__topbar-link" href={hrefs.favorites}>
             Favoritos
           </a>
-          <a className="navbar-doble__topbar-link" href={hrefs.cart}>
-            Mi Carrito
-          </a>
+          {!isMasterAdmin && (
+            <a className="navbar-doble__topbar-link" href={hrefs.cart}>
+              Mi Carrito
+            </a>
+          )}
         </nav>
       </Container>
     </div>
