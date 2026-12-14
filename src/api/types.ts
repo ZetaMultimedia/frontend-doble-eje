@@ -99,8 +99,17 @@ export interface Order {
 	coupon?: string;
 	status: OrderStatus;
 	cash_payment: boolean;
+	source?: "ONLINE" | "MANUAL";
+	customer_name?: string;
+	mercadopago_payment_id?: string;
+	history?: { from?: OrderStatus; to: OrderStatus; by: string; at: string }[];
 	createdAt: string;
 	updatedAt: string;
+}
+
+export interface ManualOrderInput extends NewOrderInput {
+	customer_name?: string;
+	customer_email?: string;
 }
 
 export interface NewOrderInput {
