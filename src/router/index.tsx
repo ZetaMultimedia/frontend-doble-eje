@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import { RootLayout } from "@/layouts/RootLayout";
 import { AboutPage } from "@/pages/AboutPage";
+import { CatalogPage } from "@/pages/CatalogPage";
 import { HomePage } from "@/pages/HomePage";
 import { AdminCatalogPage } from "@/pages/admin/AdminCatalogPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -11,7 +12,6 @@ import { PATHS } from "./paths";
 import {
 	AdminPage,
 	AdminUsersPage,
-	CatalogPage,
 	CheckoutPage,
 	ContactPage,
 	LoginPage,
