@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Container } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { useCategories } from "@/api/hooks/useCategories";
@@ -21,11 +21,26 @@ export function CatalogPage() {
 	return <CatalogContent key={searchParams.toString()} searchParams={searchParams} />;
 }
 
-function CatalogContent({ searchParams }: { searchParams: URLSearchParams }) {
-	const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
-	const [category, setCategory] = useState(() => searchParams.get("category") ?? "");
-	const [page, setPage] = useState(() => parsePage(searchParams.get("page")));
+function CatalogContent({ searchParams: initialSearchParams }: { searchParams: URLSearchParams }) {
+	const [, setSearchParams] = useSearchParams();
+	const [search, setSearch] = useState(() => initialSearchParams.get("search") ?? "");
+	const [category, setCategory] = useState(() => initialSearchParams.get("category") ?? "");
+	const [page, setPage] = useState(() => parsePage(initialSearchParams.get("page")));
 	const debouncedSearch = useDebouncedValue(search.trim());
+
+	const updateUrl = useCallback((updates: Record<string, string | null>, replace = false) => {
+		setSearchParams(
+			(previous) => {
+				const next = new URLSearchParams(previous);
+				for (const [key, value] of Object.entries(updates)) {
+					if (value) next.set(key, value);
+					else next.delete(key);
+				}
+				return next;
+			},
+			{ replace },
+		);
+	}, [setSearchParams]);
 
 	const products = useProducts({
 		page,
@@ -35,11 +50,27 @@ function CatalogContent({ searchParams }: { searchParams: URLSearchParams }) {
 		sort: "newest",
 	});
 	const categories = useCategories();
+	const activeProducts = products.data?.items.filter((product) => product.active);
+	const activeCategories = categories.data?.filter((item) => item.isActive) ?? [];
+
+	useEffect(() => {
+		const currentSearch = initialSearchParams.get("search") ?? "";
+		if (currentSearch !== debouncedSearch) {
+			updateUrl(
+				{
+					search: debouncedSearch || null,
+					page: null,
+				},
+				true,
+			);
+		}
+	}, [debouncedSearch, initialSearchParams, updateUrl]);
 
 	const clearFilters = () => {
 		setSearch("");
 		setCategory("");
 		setPage(1);
+		updateUrl({ search: null, category: null, page: null });
 	};
 
 	return (
@@ -64,7 +95,7 @@ function CatalogContent({ searchParams }: { searchParams: URLSearchParams }) {
 					<CatalogFilters
 						search={search}
 						category={category}
-						categories={categories.data ?? []}
+						categories={activeCategories}
 						onSearchChange={(value) => {
 							setSearch(value);
 							setPage(1);
@@ -72,6 +103,11 @@ function CatalogContent({ searchParams }: { searchParams: URLSearchParams }) {
 						onCategoryChange={(value) => {
 							setCategory(value);
 							setPage(1);
+							updateUrl({
+								category: value || null,
+								search: search.trim() || null,
+								page: null,
+							});
 						}}
 						onClear={clearFilters}
 					/>
@@ -84,7 +120,7 @@ function CatalogContent({ searchParams }: { searchParams: URLSearchParams }) {
 
 				<section aria-label="Productos">
 					<ProductGrid
-						products={products.data?.items}
+						products={activeProducts}
 						isLoading={products.isPending}
 						isFetching={products.isFetching}
 						error={products.isError ? products.error : undefined}
@@ -99,7 +135,14 @@ function CatalogContent({ searchParams }: { searchParams: URLSearchParams }) {
 						<ProductPagination
 							page={page}
 							totalPages={products.data.totalPages}
-							onPageChange={setPage}
+							onPageChange={(nextPage) => {
+								setPage(nextPage);
+								updateUrl({
+									search: search.trim() || null,
+									category: category || null,
+									page: nextPage === 1 ? null : String(nextPage),
+								});
+							}}
 						/>
 					)}
 				</section>

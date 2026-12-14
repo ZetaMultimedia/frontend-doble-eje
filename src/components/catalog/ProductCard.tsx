@@ -1,7 +1,9 @@
-import { Badge, Card } from "react-bootstrap";
+import { useState } from "react";
+import { Badge, Button, Card } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import type { Product } from "@/api/types";
 import { productDetailPath } from "@/router/paths";
+import { useCartStore } from "@/store/cart.store";
 import { formatPrice, productCategoryName } from "@/utils/format";
 
 interface ProductCardProps {
@@ -9,6 +11,8 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+	const addItem = useCartStore((state) => state.addItem);
+	const [added, setAdded] = useState(false);
 	const image = product.images[0];
 	const category = productCategoryName(product);
 
@@ -53,10 +57,26 @@ export function ProductCard({ product }: ProductCardProps) {
 						<p className="catalog-product-card__price mb-0">
 							{formatPrice(product.price, product.currency)}
 						</p>
-						<span className="catalog-product-card__more small">Ver producto <span aria-hidden="true">↗</span></span>
+						<span className="catalog-product-card__more small">
+							Ver producto <span aria-hidden="true">↗</span>
+						</span>
 					</div>
 				</Card.Body>
 			</Link>
+			<Card.Footer className="border-0 bg-transparent px-3 pb-3 pt-0 px-lg-4 pb-lg-4">
+				<Button
+					variant={added ? "outline-success" : "primary"}
+					className="w-100"
+					disabled={product.stock <= 0}
+					onClick={() => {
+						addItem({ id: product._id, name: product.name, price: product.price });
+						setAdded(true);
+					}}
+					aria-live="polite"
+				>
+					{product.stock <= 0 ? "Sin stock" : added ? "Agregado al carrito" : "Agregar al carrito"}
+				</Button>
+			</Card.Footer>
 		</Card>
 	);
 }
