@@ -2,11 +2,14 @@ import { createBrowserRouter } from "react-router-dom";
 import { RootLayout } from "@/layouts/RootLayout";
 import { AboutPage } from "@/pages/AboutPage";
 import { CatalogPage } from "@/pages/CatalogPage";
+import { CartPage } from "@/pages/CartPage";
 import { HomePage } from "@/pages/HomePage";
+import { LoginPage } from "@/pages/LoginPage";
 import { AdminCatalogPage } from "@/pages/admin/AdminCatalogPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { ContactPage } from "@/pages/ContactPage";
 import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
 import {
@@ -18,6 +21,7 @@ import {
 	PurchasesPage,
 } from "./placeholders";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
+import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
 
 export const router = createBrowserRouter([
 	{
@@ -29,6 +33,7 @@ export const router = createBrowserRouter([
 			{ path: PATHS.productDetail, element: <ProductDetailPage /> },
 			{ path: PATHS.about, element: <AboutPage /> },
 			{ path: PATHS.contact, element: <ContactPage /> },
+			{ path: PATHS.cart, element: <CartPage /> },
 
 			// Only without a session
 			{
@@ -54,6 +59,7 @@ export const router = createBrowserRouter([
 				children: [
 					{ path: PATHS.admin, element: <AdminPage /> },
 					{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
+					{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
 				],
 			},
 
