@@ -6,6 +6,7 @@ import { AdminCatalogPage } from "@/pages/admin/AdminCatalogPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { ContactPage } from "@/pages/ContactPage";
 import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
 import {
@@ -13,7 +14,6 @@ import {
 	AdminUsersPage,
 	CatalogPage,
 	CheckoutPage,
-	ContactPage,
 	LoginPage,
 	PurchasesPage,
 } from "./placeholders";
