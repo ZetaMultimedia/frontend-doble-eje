@@ -181,7 +181,9 @@ export function ContactPage() {
 												<>
 													<Col xs={12} md={6}>
 														<Form.Group controlId="contact-preferred-date">
-															<Form.Label>Fecha preferida</Form.Label>
+															<Form.Label>
+																Fecha preferida <span className="text-body-secondary fw-normal">(obligatoria)</span>
+															</Form.Label>
 															<Form.Control
 																type="date"
 																min={todayIsoDate()}
@@ -196,7 +198,9 @@ export function ContactPage() {
 
 													<Col xs={12} md={6}>
 														<Form.Group controlId="contact-preferred-time">
-															<Form.Label>Horario preferido</Form.Label>
+															<Form.Label>
+																Horario preferido <span className="text-body-secondary fw-normal">(obligatorio)</span>
+															</Form.Label>
 															<Form.Control
 																type="text"
 																placeholder="Ej: Por la mañana"

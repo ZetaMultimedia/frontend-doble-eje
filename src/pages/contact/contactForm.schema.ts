@@ -70,6 +70,9 @@ export const contactFormSchema = z
 	})
 	.superRefine((data, ctx) => {
 		const phone = data.phone?.trim() ?? "";
+		const preferredDate = data.preferredDate?.trim() ?? "";
+		const preferredTime = data.preferredTime?.trim() ?? "";
+
 		if (data.type === "VISIT" && !phone) {
 			ctx.addIssue({
 				code: "custom",
@@ -82,6 +85,22 @@ export const contactFormSchema = z
 				code: "custom",
 				path: ["phone"],
 				message: "Ingresá un teléfono válido",
+			});
+		}
+
+		if (data.type === "VISIT" && !preferredDate) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["preferredDate"],
+				message: "Seleccioná una fecha preferida para la visita",
+			});
+		}
+
+		if (data.type === "VISIT" && !preferredTime) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["preferredTime"],
+				message: "Seleccioná un horario preferido para la visita",
 			});
 		}
 	});
