@@ -38,13 +38,13 @@ export function ProtectedRoute({ roles }: ProtectedRouteProps) {
 }
 
 // For login and register: a user who already has a session goes back to
-// where they came from (or home).
+// where they came from (admins to the panel, the rest to home).
 export function GuestRoute() {
 	const user = useAuthStore(selectUser);
 	const isSessionLoading = useAuthStore(selectIsSessionLoading);
 	const location = useLocation();
 
 	if (isSessionLoading) return <SessionLoader />;
-	if (user) return <Navigate to={getRedirectTarget(location)} replace />;
+	if (user) return <Navigate to={getRedirectTarget(location, user)} replace />;
 	return <Outlet />;
 }

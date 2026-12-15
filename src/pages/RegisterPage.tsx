@@ -62,8 +62,8 @@ export function RegisterPage() {
 		setFormError(null);
 		setEmailTaken(false);
 		try {
-			await register({ name, lastname, email, password });
-			redirectAfterLogin();
+			const user = await register({ name, lastname, email, password });
+			redirectAfterLogin(user);
 		} catch (error) {
 			if (!(error instanceof ApiError) || error.isNetworkError) {
 				setFormError("No pudimos conectar con el servidor. Probá de nuevo en un momento.");
