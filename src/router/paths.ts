@@ -7,6 +7,7 @@ export const PATHS = {
 	productDetail: "/productos/:id",
 	about: "/nosotros",
 	contact: "/contacto",
+	cart: "/carrito",
 	login: "/login",
 	register: "/registro",
 	purchases: "/mis-compras",

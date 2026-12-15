@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import { RootLayout } from "@/layouts/RootLayout";
 import { AboutPage } from "@/pages/AboutPage";
+import { CartPage } from "@/pages/CartPage";
 import { HomePage } from "@/pages/HomePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { AdminCatalogPage } from "@/pages/admin/AdminCatalogPage";
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
 			{ path: PATHS.productDetail, element: <ProductDetailPage /> },
 			{ path: PATHS.about, element: <AboutPage /> },
 			{ path: PATHS.contact, element: <ContactPage /> },
+			{ path: PATHS.cart, element: <CartPage /> },
 
 			// Only without a session
 			{

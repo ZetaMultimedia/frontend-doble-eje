@@ -20,7 +20,7 @@ const NAV_HREFS = {
   admin: PATHS.admin,
   adminUsers: PATHS.adminUsers,
   favorites: "#",
-  cart: "#",
+  cart: PATHS.cart,
 } as const;
 
 export type NavHrefs = typeof NAV_HREFS;
