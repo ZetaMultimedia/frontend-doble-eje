@@ -3,6 +3,7 @@ import { setUnauthorizedHandler } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { queryClient } from "@/api/queryClient";
 import { authService, type LoginInput, type RegisterInput } from "@/api/services/auth.service";
+import { useCartStore } from "@/store/cart.store";
 import type { AuthUser, UserRole } from "@/api/types";
 
 export type { AuthUser, UserRole } from "@/api/types";
@@ -73,7 +74,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 	},
 
 	// The local session is cleared even if the request fails (e.g. no
-	// connection), so the user is never left half logged in.
+	// connection), so the user is never left half logged in. Logging out also
+	// empties the cart (it is kept when the session only expires).
 	logout: async () => {
 		try {
 			await authService.logout();
@@ -81,6 +83,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 			// Nothing to do: the cookie expires on its own.
 		} finally {
 			get().clearSession();
+			useCartStore.getState().clear();
 		}
 	},
 

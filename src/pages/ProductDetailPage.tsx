@@ -6,6 +6,7 @@ import { useProduct } from "@/api/hooks/useProducts";
 import type { Product } from "@/api/types";
 import logo from "@/assets/brand/logo-dark.svg";
 import { PATHS } from "@/router/paths";
+import { selectProductQuantity, useCartStore } from "@/store/cart.store";
 
 const LOW_STOCK = 5;
 
@@ -71,13 +72,28 @@ export function ProductDetailPage() {
 function ProductDetail({ product }: { product: Product }) {
 	const [selectedImage, setSelectedImage] = useState(0);
 	const [quantity, setQuantity] = useState(1);
+	const [added, setAdded] = useState<number | null>(null);
+	const addProduct = useCartStore((state) => state.addProduct);
+	const inCart = useCartStore(selectProductQuantity(product._id));
 	const category = categoryName(product.category_id);
 	const inStock = product.stock > 0;
+	// Units that can still be added without going over the stock.
+	const available = Math.max(product.stock - inCart, 0);
 	const image = product.images[selectedImage] ?? product.images[0];
 
 	const setClampedQuantity = (value: number) => {
 		if (Number.isNaN(value)) return;
-		setQuantity(Math.min(Math.max(Math.trunc(value), 1), Math.max(product.stock, 1)));
+		setQuantity(Math.min(Math.max(Math.trunc(value), 1), Math.max(available, 1)));
+	};
+
+	const addToCart = () => {
+		const count = addProduct(product._id, Math.min(quantity, available), {
+			price: product.price,
+			currency: product.currency,
+			stock: product.stock,
+		});
+		setAdded(count);
+		setQuantity(1);
 	};
 
 	return (
@@ -169,7 +185,7 @@ function ProductDetail({ product }: { product: Product }) {
 								<Button
 									variant="outline-primary"
 									aria-label="Restar uno"
-									disabled={!inStock || quantity <= 1}
+									disabled={available === 0 || quantity <= 1}
 									onClick={() => setClampedQuantity(quantity - 1)}
 								>
 									−
@@ -179,16 +195,16 @@ function ProductDetail({ product }: { product: Product }) {
 									type="number"
 									inputMode="numeric"
 									min={1}
-									max={Math.max(product.stock, 1)}
-									value={inStock ? quantity : 0}
-									disabled={!inStock}
+									max={Math.max(available, 1)}
+									value={available > 0 ? quantity : 0}
+									disabled={available === 0}
 									onChange={(event) => setClampedQuantity(Number(event.target.value))}
 									className="text-center input-no-spinners"
 								/>
 								<Button
 									variant="outline-primary"
 									aria-label="Sumar uno"
-									disabled={!inStock || quantity >= product.stock}
+									disabled={available === 0 || quantity >= available}
 									onClick={() => setClampedQuantity(quantity + 1)}
 								>
 									+
@@ -196,14 +212,32 @@ function ProductDetail({ product }: { product: Product }) {
 							</InputGroup>
 						</Col>
 						<Col xs={12} sm={7}>
-							{/* TODO (26 - feat/cart): enable and add `quantity` to the Cart Store. */}
-							<Button variant="primary" size="lg" className="w-100" disabled>
-								{inStock ? "Agregar al carrito" : "Sin stock"}
+							<Button
+								variant="primary"
+								size="lg"
+								className="w-100"
+								disabled={available === 0}
+								onClick={addToCart}
+							>
+								{!inStock ? "Sin stock" : available === 0 ? "Ya tenés todo el stock" : "Agregar al carrito"}
 							</Button>
-							{inStock && (
+							{inCart > 0 && (
 								<p className="small text-body-secondary mt-2 mb-0">
-									El carrito estará disponible pronto.
+									Tenés {inCart} en el carrito. <Link to={PATHS.cart}>Ver carrito</Link>
 								</p>
+							)}
+							{added !== null && (
+								<Alert
+									variant={added > 0 ? "success" : "warning"}
+									className="mt-2 mb-0 py-2 small"
+									role="status"
+									onClose={() => setAdded(null)}
+									dismissible
+								>
+									{added > 0
+										? `Agregaste ${added} ${added === 1 ? "unidad" : "unidades"} al carrito.`
+										: "Ya tenés en el carrito todo el stock disponible."}
+								</Alert>
 							)}
 						</Col>
 					</Row>
