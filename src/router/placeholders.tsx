@@ -15,9 +15,6 @@ function Placeholder({ title, card }: { title: string; card: string }) {
 export const CatalogPage = () => (
 	<Placeholder title="Catálogo" card="17 - Page/Catalog" />
 );
-export const ContactPage = () => (
-	<Placeholder title="Contacto" card="19 - Page/Contact" />
-);
 export const LoginPage = () => <Placeholder title="Iniciar sesión" card="14 - Page/Login" />;
 export const PurchasesPage = () => (
 	<Placeholder title="Mis compras" card="historial de compras" />
