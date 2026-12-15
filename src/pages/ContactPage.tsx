@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Button, Card, Col, Container, Form, Row } from "react-bootstrap";
 import { useForm } from "react-hook-form";
-import logo from "@/assets/brand/logo-dark.svg";
+import logoDark from "@/assets/brand/logo-dark.svg";
+import logoLight from "@/assets/brand/logo-light.svg";
 import {
 	contactFormDefaultValues,
 	contactFormSchema,
@@ -18,8 +19,27 @@ function todayIsoDate() {
 	return `${year}-${month}-${day}`;
 }
 
+function useCurrentTheme() {
+	const [theme, setTheme] = useState(() =>
+		document.documentElement.getAttribute("data-bs-theme") ?? "dark",
+	);
+
+	useEffect(() => {
+		const html = document.documentElement;
+		const observer = new MutationObserver(() => {
+			setTheme(html.getAttribute("data-bs-theme") ?? "dark");
+		});
+		observer.observe(html, { attributes: true, attributeFilter: ["data-bs-theme"] });
+		return () => observer.disconnect();
+	}, []);
+
+	return theme;
+}
+
 export function ContactPage() {
 	const [submitted, setSubmitted] = useState(false);
+	const theme = useCurrentTheme();
+	const logo = theme === "dark" ? logoLight : logoDark;
 
 	const {
 		register,
