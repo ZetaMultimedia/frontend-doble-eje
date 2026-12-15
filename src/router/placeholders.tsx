@@ -12,9 +12,6 @@ function Placeholder({ title, card }: { title: string; card: string }) {
 	);
 }
 
-export const CatalogPage = () => (
-	<Placeholder title="Catálogo" card="17 - Page/Catalog" />
-);
 export const ContactPage = () => (
 	<Placeholder title="Contacto" card="19 - Page/Contact" />
 );
