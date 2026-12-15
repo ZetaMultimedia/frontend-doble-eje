@@ -7,6 +7,7 @@ import { AdminCatalogPage } from "@/pages/admin/AdminCatalogPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { ContactPage } from "@/pages/ContactPage";
 import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
 import {
@@ -15,9 +16,11 @@ import {
 	CatalogPage,
 	CheckoutPage,
 	ContactPage,
+	LoginPage,
 	PurchasesPage,
 } from "./placeholders";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
+import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
 
 export const router = createBrowserRouter([
 	{
@@ -54,6 +57,7 @@ export const router = createBrowserRouter([
 				children: [
 					{ path: PATHS.admin, element: <AdminPage /> },
 					{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
+					{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
 				],
 			},
 

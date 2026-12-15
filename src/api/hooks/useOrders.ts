@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../queryKeys";
 import { ordersService } from "../services/orders.service";
-import type { NewOrderInput } from "../types";
-
+import type { ManualOrderInput, NewOrderInput, OrderStatus } from "../types";
 export function useMyOrders() {
 	return useQuery({
 		queryKey: queryKeys.orders.mine,
@@ -36,5 +35,23 @@ export function useCreateOrder() {
 				queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
 			]),
+	});
+}
+
+// Invalidating orders.all also refreshes the customer's "my orders".
+export function useUpdateOrderStatus() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
+			ordersService.updateStatus(id, status),
+		onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+	});
+}
+
+export function useCreateManualOrder() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (input: ManualOrderInput) => ordersService.createManual(input),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
 	});
 }
