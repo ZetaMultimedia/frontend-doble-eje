@@ -18,6 +18,7 @@ import {
 	PurchasesPage,
 } from "./placeholders";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
+import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
 
 export const router = createBrowserRouter([
 	{
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
 				children: [
 					{ path: PATHS.admin, element: <AdminPage /> },
 					{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
+					{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
 				],
 			},
 

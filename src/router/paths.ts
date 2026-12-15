@@ -13,6 +13,7 @@ export const PATHS = {
 	checkout: "/checkout",
 	admin: "/admin",
 	adminCatalog: "/admin/catalogo",
+	adminOrders: "/admin/pedidos",
 	adminUsers: "/admin/users",
 } as const;
 
