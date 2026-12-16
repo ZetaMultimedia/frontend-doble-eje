@@ -3,6 +3,7 @@ import { Alert, Button, Container, Spinner } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useMyOrders } from "@/api/hooks/useOrders";
 import { PATHS } from "@/router/paths";
+import { PurchaseDetail } from "./purchases/PurchaseDetail";
 import { PurchaseList } from "./purchases/PurchaseList";
 
 export function PurchasesPage() {
@@ -55,20 +56,10 @@ export function PurchasesPage() {
 				<>
 					<PurchaseList orders={orders.data} onViewDetail={setSelectedOrderId} />
 					{selectedOrderId && (
-						<Alert variant="info" className="mt-4 mb-0" aria-live="polite">
-							<div className="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
-								<span className="me-sm-auto">
-									El detalle del pedido se va a mostrar en la siguiente etapa.
-								</span>
-								<Button
-									size="sm"
-									variant="outline-primary"
-									onClick={() => setSelectedOrderId(null)}
-								>
-									Cerrar aviso
-								</Button>
-							</div>
-						</Alert>
+						<PurchaseDetail
+							orderId={selectedOrderId}
+							onClose={() => setSelectedOrderId(null)}
+						/>
 					)}
 				</>
 			)}
