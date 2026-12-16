@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { Alert, Badge, Button, Container, Pagination, Placeholder, Table } from "react-bootstrap";
+import { useSearchParams } from "react-router-dom";
+import { ApiError } from "@/api/errors";
+import { useCoupons, useUpdateCoupon } from "@/api/hooks/useCoupons";
+import type { Coupon } from "@/api/services/coupons.service";
+import { ConfirmModal } from "./catalog/ConfirmModal";
+import { CouponFormModal } from "./coupons/CouponFormModal";
+import { CouponImpactModal } from "./coupons/CouponImpactModal";
+import { describeConditions, formatDiscount, getCouponStatus, STATUS_LABEL } from "./coupons/couponUtils";
+
+const PAGE_SIZE = 10;
+
+const errorMessage = (error: unknown) =>
+	error instanceof ApiError ? error.message : "Algo salió mal. Probá de nuevo.";
+
+export function AdminCouponsPage() {
+	// Panel/Metrics puede enlazar a /admin/promociones?nuevo=1&usuario=ID&producto=ID&categoria=ID
+	// para crear una campaña a partir de un hallazgo.
+	const [searchParams, setSearchParams] = useSearchParams();
+	const [page, setPage] = useState(1);
+	const [editing, setEditing] = useState<Coupon | null>(null);
+	const [creating, setCreating] = useState(searchParams.get("nuevo") === "1");
+	const [toDeactivate, setToDeactivate] = useState<Coupon | null>(null);
+	const [impactOf, setImpactOf] = useState<Coupon | null>(null);
+	const [notice, setNotice] = useState<string | null>(null);
+
+	const coupons = useCoupons({ page, limit: PAGE_SIZE });
+	const update = useUpdateCoupon();
+	const data = coupons.data;
+
+	const prefill = {
+		userId: searchParams.get("usuario") ?? undefined,
+		productId: searchParams.get("producto") ?? undefined,
+		categoryId: searchParams.get("categoria") ?? undefined,
+	};
+
+	const closeForm = () => {
+		setCreating(false);
+		setEditing(null);
+		if (searchParams.has("nuevo")) setSearchParams({}, { replace: true });
+	};
+
+	const setActive = (coupon: Coupon, active: boolean, done: () => void = () => {}) =>
+		update.mutate(
+			{ id: coupon._id, changes: { active } },
+			{
+				onSuccess: () => {
+					setNotice(`${coupon.name} quedó ${active ? "activo" : "desactivado"}.`);
+					done();
+				},
+				onError: (e) => setNotice(`No se pudo cambiar el estado: ${errorMessage(e)}`),
+			},
+		);
+
+	return (
+		<Container className="py-4">
+			<div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+				<h1 className="h3 mb-0">Promociones y cupones</h1>
+				<Button onClick={() => setCreating(true)}>Nueva promoción</Button>
+			</div>
+
+			{notice && (
+				<Alert variant="success" dismissible onClose={() => setNotice(null)} role="status">
+					{notice}
+				</Alert>
+			)}
+
+			{coupons.isError && (
+				<Alert variant="danger" role="alert">
+					{errorMessage(coupons.error)}{" "}
+					<Button size="sm" variant="outline-danger" onClick={() => coupons.refetch()}>
+						Reintentar
+					</Button>
+				</Alert>
+			)}
+
+			{coupons.isPending && (
+				<Placeholder as="div" animation="glow" aria-label="Cargando promociones">
+					{Array.from({ length: 5 }, (_, i) => (
+						<Placeholder key={i} xs={12} className="mb-2 py-3" />
+					))}
+				</Placeholder>
+			)}
+
+			{data && data.items.length === 0 && (
+				<Alert variant="light" className="text-center">
+					Todavía no hay promociones. Creá la primera con el botón “Nueva promoción”.
+				</Alert>
+			)}
+
+			{data && data.items.length > 0 && (
+				<div className="table-responsive">
+					<Table hover className="align-middle">
+						<thead>
+							<tr>
+								<th>Código</th>
+								<th>Descuento</th>
+								<th>Condiciones</th>
+								<th>Vigencia</th>
+								<th>Usos</th>
+								<th>Estado</th>
+								<th className="text-end">Acciones</th>
+							</tr>
+						</thead>
+						<tbody>
+							{data.items.map((c) => {
+								const status = STATUS_LABEL[getCouponStatus(c)];
+								return (
+									<tr key={c._id}>
+										<td>
+											<strong>{c.name}</strong>
+											{c.description && <div className="small text-body-secondary">{c.description}</div>}
+										</td>
+										<td>{formatDiscount(c)}</td>
+										<td className="small">{describeConditions(c).join(" · ")}</td>
+										<td className="small">
+											{c.startsAt ? `${new Date(c.startsAt).toLocaleDateString("es-AR")} a ` : "Hasta "}
+											{new Date(c.expiration).toLocaleDateString("es-AR")}
+										</td>
+										<td>
+											{c.usedCount} / {c.uses === false ? "∞" : c.uses}
+										</td>
+										<td>
+											<Badge bg={status.bg}>{status.label}</Badge>
+										</td>
+										<td className="text-end text-nowrap">
+											<Button size="sm" variant="outline-primary" className="me-1" onClick={() => setEditing(c)}>
+												Editar
+											</Button>
+											<Button size="sm" variant="outline-info" className="me-1" onClick={() => setImpactOf(c)}>
+												Impacto
+											</Button>
+											{c.active ? (
+												<Button size="sm" variant="outline-danger" onClick={() => setToDeactivate(c)}>
+													Desactivar
+												</Button>
+											) : (
+												<Button size="sm" variant="outline-secondary" disabled={update.isPending} onClick={() => setActive(c, true)}>
+													Activar
+												</Button>
+											)}
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</Table>
+				</div>
+			)}
+
+			{data && data.totalPages > 1 && (
+				<Pagination className="justify-content-center">
+					<Pagination.Prev disabled={page <= 1} onClick={() => setPage(page - 1)} />
+					<Pagination.Item active>{`${page} de ${data.totalPages}`}</Pagination.Item>
+					<Pagination.Next disabled={page >= data.totalPages} onClick={() => setPage(page + 1)} />
+				</Pagination>
+			)}
+
+			{(creating || editing) && (
+				<CouponFormModal
+					show
+					coupon={editing}
+					prefill={creating ? prefill : undefined}
+					onClose={closeForm}
+					onSaved={(message) => {
+						setNotice(message);
+						closeForm();
+					}}
+				/>
+			)}
+
+			<CouponImpactModal coupon={impactOf} onClose={() => setImpactOf(null)} />
+
+			<ConfirmModal
+				show={Boolean(toDeactivate)}
+				title="Desactivar promoción"
+				confirmLabel="Desactivar"
+				pending={update.isPending}
+				error={update.isError ? errorMessage(update.error) : null}
+				onConfirm={() => toDeactivate && setActive(toDeactivate, false, () => setToDeactivate(null))}
+				onCancel={() => {
+					update.reset();
+					setToDeactivate(null);
+				}}
+			>
+				¿Seguro que querés desactivar <strong>{toDeactivate?.name}</strong>? Los clientes dejarán de poder usarlo, pero
+				los pedidos que ya lo usaron se conservan. Podés volver a activarlo cuando quieras.
+			</ConfirmModal>
+		</Container>
+	);
+}
