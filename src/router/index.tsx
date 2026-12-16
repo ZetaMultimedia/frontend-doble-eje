@@ -15,6 +15,7 @@ import { PATHS } from "./paths";
 import { AdminPage, AdminUsersPage, CheckoutPage } from "./placeholders";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
 import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
+import { AdminCouponsPage } from "@/pages/admin/AdminCouponsPage";
 import { PurchasesPage } from "@/pages/PurchasesPage";
 
 export const router = createBrowserRouter([
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
 					{ path: PATHS.admin, element: <AdminPage /> },
 					{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
 					{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
+					{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
 				],
 			},
 
