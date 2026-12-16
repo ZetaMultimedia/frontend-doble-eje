@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { Alert, Button, Container, Spinner } from "react-bootstrap";
+import { Link } from "react-router-dom";
+import { useMyOrders } from "@/api/hooks/useOrders";
+import { PATHS } from "@/router/paths";
+import { PurchaseList } from "./purchases/PurchaseList";
+
+export function PurchasesPage() {
+	const orders = useMyOrders();
+	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+	return (
+		<Container className="py-4 py-md-5">
+			<header className="mb-4">
+				<p className="text-uppercase text-body-secondary small fw-semibold mb-2">Mi cuenta</p>
+				<h1 className="h2 mb-2">Mis compras</h1>
+				<p className="text-body-secondary mb-0">
+					Revisá el estado y el detalle de tus pedidos realizados en Doble Eje.
+				</p>
+			</header>
+
+			{orders.isPending && (
+				<div className="d-flex justify-content-center py-5" aria-live="polite">
+					<Spinner animation="border" role="status">
+						<span className="visually-hidden">Cargando compras…</span>
+					</Spinner>
+				</div>
+			)}
+
+			{orders.isError && (
+				<Alert variant="danger" className="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+					<div className="me-sm-auto">
+						<p className="fw-semibold mb-1">No pudimos cargar tus compras.</p>
+						<p className="mb-0 small">{orders.error.message}</p>
+					</div>
+					<Button variant="outline-danger" onClick={() => void orders.refetch()}>
+						Reintentar
+					</Button>
+				</Alert>
+			)}
+
+			{!orders.isPending && !orders.isError && orders.data.length === 0 && (
+				<div className="text-center border rounded bg-body-tertiary py-5 px-3">
+					<h2 className="h5">Todavía no tenés compras</h2>
+					<p className="text-body-secondary mb-4">
+						Cuando realices un pedido, vas a poder seguir su estado desde acá.
+					</p>
+					<Link to={PATHS.catalog} className="btn btn-primary">
+						Ir al catálogo
+					</Link>
+				</div>
+			)}
+
+			{!orders.isPending && !orders.isError && orders.data.length > 0 && (
+				<>
+					<PurchaseList orders={orders.data} onViewDetail={setSelectedOrderId} />
+					{selectedOrderId && (
+						<Alert variant="info" className="mt-4 mb-0" aria-live="polite">
+							<div className="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+								<span className="me-sm-auto">
+									El detalle del pedido se va a mostrar en la siguiente etapa.
+								</span>
+								<Button
+									size="sm"
+									variant="outline-primary"
+									onClick={() => setSelectedOrderId(null)}
+								>
+									Cerrar aviso
+								</Button>
+							</div>
+						</Alert>
+					)}
+				</>
+			)}
+		</Container>
+	);
+}

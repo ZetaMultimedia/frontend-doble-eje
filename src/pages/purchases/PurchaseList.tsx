@@ -1,0 +1,72 @@
+import { Badge, Button, Card, Col, Row } from "react-bootstrap";
+import type { Order } from "@/api/types";
+import { formatPrice } from "@/utils/format";
+import { PurchaseStatusBadge } from "./PurchaseStatusBadge";
+import { countOrderItems, formatPurchaseDate, shortOrderId } from "./purchaseUtils";
+
+interface PurchaseListProps {
+	orders: Order[];
+	onViewDetail: (orderId: string) => void;
+}
+
+export function PurchaseList({ orders, onViewDetail }: PurchaseListProps) {
+	return (
+		<Row as="ul" className="list-unstyled g-3 mb-0" aria-label="Listado de compras">
+			{orders.map((order) => {
+				const itemCount = countOrderItems(order.items);
+				return (
+					<Col as="li" xs={12} key={order._id}>
+						<Card className="border-0 shadow-sm">
+							<Card.Body className="p-3 p-md-4">
+								<Row className="g-3 align-items-md-center">
+									<Col xs={12} md={4} lg={3}>
+										<p className="text-body-secondary small mb-1">
+											{formatPurchaseDate(order.createdAt)}
+										</p>
+										<h2 className="h6 mb-0">
+											Pedido <span className="font-monospace">#{shortOrderId(order._id)}</span>
+										</h2>
+									</Col>
+
+									<Col xs={6} md={2}>
+										<p className="text-body-secondary small mb-1">Productos</p>
+										<p className="mb-0">
+											{itemCount} {itemCount === 1 ? "producto" : "productos"}
+										</p>
+									</Col>
+
+									<Col xs={6} md={2}>
+										<p className="text-body-secondary small mb-1">Total</p>
+										<p className="mb-0 fw-semibold">{formatPrice(order.total, order.currency)}</p>
+									</Col>
+
+									<Col xs={12} sm={6} md={2}>
+										<p className="text-body-secondary small mb-1">Estado</p>
+										<PurchaseStatusBadge status={order.status} />
+										{order.cash_payment && (
+											<div className="mt-2">
+												<Badge bg="light" text="dark" className="border">
+													Efectivo
+												</Badge>
+											</div>
+										)}
+									</Col>
+
+									<Col xs={12} sm={6} md={2} lg={3} className="text-sm-start text-md-end">
+										<Button
+											variant="outline-primary"
+											onClick={() => onViewDetail(order._id)}
+											aria-label={`Ver detalle del pedido ${shortOrderId(order._id)}`}
+										>
+											Ver detalle
+										</Button>
+									</Col>
+								</Row>
+							</Card.Body>
+						</Card>
+					</Col>
+				);
+			})}
+		</Row>
+	);
+}
