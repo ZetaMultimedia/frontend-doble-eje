@@ -13,37 +13,40 @@ interface PurchaseListProps {
 export function PurchaseList({ orders, selectedOrderId, onViewDetail }: PurchaseListProps) {
 	return (
 		<Row as="ul" className="list-unstyled g-3 mb-0" aria-label="Listado de compras">
-			{orders.map((order) => {
+			{orders.map((order, index) => {
 				const itemCount = countOrderItems(order.items);
 				const isSelected = selectedOrderId === order._id;
 				return (
 					<Col as="li" xs={12} key={order._id}>
-						<Card className={`shadow-sm ${isSelected ? "border-primary" : "border-0"}`}>
+						<Card
+							className={`purchase-card shadow-sm ${isSelected ? "purchase-card--selected" : ""}`}
+							style={{ animationDelay: `${Math.min(index * 45, 280)}ms` }}
+						>
 							<Card.Body className="p-3 p-md-4">
 								<Row className="g-3 align-items-md-center">
 									<Col xs={12} md={4} lg={3}>
-										<p className="text-body-secondary small mb-1">
+										<p className="purchase-card__date small mb-1">
 											{formatPurchaseDate(order.createdAt)}
 										</p>
-										<h2 className="h6 mb-0">
+										<h2 className="purchase-card__id h6 mb-0">
 											Pedido <span className="font-monospace">#{shortOrderId(order._id)}</span>
 										</h2>
 									</Col>
 
 									<Col xs={6} md={2}>
-										<p className="text-body-secondary small mb-1">Productos</p>
+										<p className="purchase-card__metric-label">Productos</p>
 										<p className="mb-0">
 											{itemCount} {itemCount === 1 ? "producto" : "productos"}
 										</p>
 									</Col>
 
 									<Col xs={6} md={2}>
-										<p className="text-body-secondary small mb-1">Total</p>
-										<p className="mb-0 fw-semibold">{formatPrice(order.total, order.currency)}</p>
+										<p className="purchase-card__metric-label">Total</p>
+										<p className="purchase-card__total mb-0 fw-semibold">{formatPrice(order.total, order.currency)}</p>
 									</Col>
 
 									<Col xs={12} sm={6} md={2}>
-										<p className="text-body-secondary small mb-1">Estado</p>
+										<p className="purchase-card__metric-label">Estado</p>
 										<PurchaseStatusBadge status={order.status} />
 										{order.cash_payment && (
 											<div className="mt-2">

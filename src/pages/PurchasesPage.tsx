@@ -5,29 +5,29 @@ import { useMyOrders } from "@/api/hooks/useOrders";
 import { PATHS } from "@/router/paths";
 import { PurchaseDetail } from "./purchases/PurchaseDetail";
 import { PurchaseList } from "./purchases/PurchaseList";
+import "./purchases/PurchasesPage.css";
 
 export function PurchasesPage() {
 	const orders = useMyOrders();
 	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 	const detailRef = useRef<HTMLDivElement | null>(null);
 
-	useEffect(() => {
-		if (!selectedOrderId || !orders.data) return;
-		const exists = orders.data.some((order) => order._id === selectedOrderId);
-		if (!exists) setSelectedOrderId(null);
-	}, [orders.data, selectedOrderId]);
+	const activeSelectedId =
+		selectedOrderId && orders.data && !orders.data.some((order) => order._id === selectedOrderId)
+			? null
+			: selectedOrderId;
 
 	useEffect(() => {
-		if (!selectedOrderId) return;
+		if (!activeSelectedId) return;
 		detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-	}, [selectedOrderId]);
+	}, [activeSelectedId]);
 
 	return (
-		<Container className="py-4 py-md-5">
-			<header className="mb-4">
-				<p className="text-uppercase text-body-secondary small fw-semibold mb-2">Mi cuenta</p>
-				<h1 className="h2 mb-2">Mis compras</h1>
-				<p className="text-body-secondary mb-0">
+		<Container className="py-4 py-md-5 purchases-page">
+			<header className="purchases-page__header mb-4">
+				<p className="purchases-page__eyebrow text-uppercase small fw-semibold mb-2">Mi cuenta</p>
+				<h1 className="purchases-page__title h2 mb-2">Mis compras</h1>
+				<p className="purchases-page__lead text-body-secondary mb-0">
 					Revisá el estado y el detalle de tus pedidos realizados en Doble Eje.
 				</p>
 			</header>
@@ -53,7 +53,8 @@ export function PurchasesPage() {
 			)}
 
 			{!orders.isPending && !orders.isError && orders.data.length === 0 && (
-				<div className="text-center border rounded bg-body-tertiary py-5 px-3">
+				<div className="purchases-empty text-center rounded py-5 px-3">
+					<div className="purchases-empty__icon" aria-hidden="true">!</div>
 					<h2 className="h5">Todavía no tenés compras</h2>
 					<p className="text-body-secondary mb-4">
 						Cuando realices un pedido, vas a poder seguir su estado desde acá.
@@ -78,15 +79,15 @@ export function PurchasesPage() {
 					</div>
 					<PurchaseList
 						orders={orders.data}
-						selectedOrderId={selectedOrderId}
+						selectedOrderId={activeSelectedId}
 						onViewDetail={(orderId) =>
 							setSelectedOrderId((current) => (current === orderId ? null : orderId))
 						}
 					/>
-					{selectedOrderId && (
+					{activeSelectedId && (
 						<div className="mt-4" ref={detailRef}>
 							<PurchaseDetail
-								orderId={selectedOrderId}
+								orderId={activeSelectedId}
 								onClose={() => setSelectedOrderId(null)}
 							/>
 						</div>

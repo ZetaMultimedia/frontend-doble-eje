@@ -13,7 +13,7 @@ interface PurchaseDetailProps {
 type HistoryEvent = {
 	from?: OrderStatus;
 	to: OrderStatus;
-	by: string;
+	by?: string;
 	at: string;
 };
 
@@ -21,10 +21,10 @@ export function PurchaseDetail({ orderId, onClose }: PurchaseDetailProps) {
 	const orderQuery = useOrder(orderId);
 
 	return (
-		<Card className="border-0 shadow-sm" aria-live="polite">
-			<Card.Header className="bg-body d-flex flex-column flex-sm-row align-items-sm-center gap-2 py-3">
+		<Card className="purchase-detail shadow-sm" aria-live="polite">
+			<Card.Header className="purchase-detail__header d-flex flex-column flex-sm-row align-items-sm-center gap-2 py-3">
 				<div className="me-sm-auto">
-					<p className="text-body-secondary small mb-1">Detalle de compra</p>
+					<p className="purchase-detail__meta-label mb-1">Detalle de compra</p>
 					<h2 className="h5 mb-0" id={`purchase-detail-${orderId}`}>
 						Pedido <span className="font-monospace">#{shortOrderId(orderId)}</span>
 					</h2>
@@ -72,35 +72,39 @@ export function PurchaseDetail({ orderId, onClose }: PurchaseDetailProps) {
 }
 
 function PurchaseDetailContent({ order }: { order: Order }) {
-	const historyEvents = (order.history ?? []).filter(
-		(event): event is HistoryEvent & { from: OrderStatus } => event.from !== undefined,
-	);
+	const historyEvents = (order.history ?? []) as HistoryEvent[];
 
 	return (
 		<>
 			<Row className="g-3 mb-4">
 				<Col xs={12} md={6} lg={3}>
-					<p className="text-body-secondary small mb-1">Fecha de compra</p>
+					<p className="purchase-detail__meta-label">Fecha de compra</p>
 					<p className="mb-0">{formatPurchaseDate(order.createdAt)}</p>
 				</Col>
 				<Col xs={12} md={6} lg={3}>
-					<p className="text-body-secondary small mb-1">Estado del pago</p>
+					<p className="purchase-detail__meta-label">Estado del pago</p>
 					<PurchaseStatusBadge status={order.status} />
 				</Col>
 				<Col xs={6} lg={3}>
-					<p className="text-body-secondary small mb-1">Total</p>
-					<p className="mb-0 fw-semibold">{formatPrice(order.total, order.currency)}</p>
+					<p className="purchase-detail__meta-label">Total</p>
+					<p className="mb-0 fw-semibold fs-5">{formatPrice(order.total, order.currency)}</p>
 				</Col>
 				<Col xs={6} lg={3}>
-					<p className="text-body-secondary small mb-1">Medio de pago</p>
-					<p className="mb-0">{order.cash_payment ? "Efectivo" : "Mercado Pago"}</p>
+					<p className="purchase-detail__meta-label">Medio de pago</p>
+					<p className="mb-0">
+						{order.cash_payment
+							? "Efectivo"
+							: order.mercadopago_payment_id
+								? "Mercado Pago"
+								: "No informado"}
+					</p>
 				</Col>
 				<Col xs={12} md={6} lg={3}>
-					<p className="text-body-secondary small mb-1">Cupón aplicado</p>
+					<p className="purchase-detail__meta-label">Cupón aplicado</p>
 					<p className="mb-0">{order.coupon?.trim() ? order.coupon : "Sin cupón"}</p>
 				</Col>
 				<Col xs={12} md={6} lg={3}>
-					<p className="text-body-secondary small mb-1">Origen</p>
+					<p className="purchase-detail__meta-label">Origen</p>
 					<div>
 						<Badge bg="light" text="dark" className="border">
 							{order.source === "MANUAL" ? "Manual" : "Online"}
@@ -110,10 +114,10 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 			</Row>
 
 			<section aria-labelledby={`order-items-${order._id}`} className="mb-4">
-				<h3 id={`order-items-${order._id}`} className="h6 mb-3">
+				<h3 id={`order-items-${order._id}`} className="h6 mb-3 purchase-detail__section-title">
 					Productos comprados
 				</h3>
-				<Table responsive size="sm" className="align-middle mb-0">
+				<Table responsive size="sm" className="purchase-detail__table align-middle mb-0">
 					<thead>
 						<tr>
 							<th>Producto</th>
@@ -128,7 +132,7 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 								<td>{item.name}</td>
 								<td className="text-end">{item.quantity}</td>
 								<td className="text-end">{formatPrice(item.unit_price, order.currency)}</td>
-								<td className="text-end">{formatPrice(item.subtotal, order.currency)}</td>
+								<td className="text-end fw-semibold">{formatPrice(item.subtotal, order.currency)}</td>
 							</tr>
 						))}
 					</tbody>
@@ -136,7 +140,7 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 			</section>
 
 			<section aria-labelledby={`order-history-${order._id}`}>
-				<h3 id={`order-history-${order._id}`} className="h6 mb-3">
+				<h3 id={`order-history-${order._id}`} className="h6 mb-3 purchase-detail__section-title">
 					Historial del pedido
 				</h3>
 				{historyEvents.length === 0 ? (
@@ -144,11 +148,12 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 				) : (
 					<ul className="list-unstyled mb-0 d-grid gap-2">
 						{historyEvents.map((event, index) => (
-							<li key={`${event.at}-${index}`} className="border rounded px-3 py-2">
-								<p className="small text-body-secondary mb-1">{formatPurchaseDate(event.at)}</p>
+							<li key={`${event.at}-${index}`} className="purchase-history__item">
+								<p className="purchase-history__date">{formatPurchaseDate(event.at)}</p>
 								<p className="mb-0">
-									{statusLabel(event.from)} → {statusLabel(event.to)}
+									{event.from ? `${statusLabel(event.from)} → ${statusLabel(event.to)}` : statusLabel(event.to)}
 								</p>
+								{event.by && <p className="text-body-secondary small mb-0">Por: {event.by}</p>}
 							</li>
 						))}
 					</ul>
