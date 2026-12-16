@@ -14,14 +14,12 @@ import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
 import {
 	AdminPage,
-	AdminUsersPage,
 	CheckoutPage,
-	ContactPage,
-	LoginPage,
 	PurchasesPage,
 } from "./placeholders";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
 import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
+import { AdminUsersPage } from "@/pages/admin/AdminUsersPage";
 
 export const router = createBrowserRouter([
 	{

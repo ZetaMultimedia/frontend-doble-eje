@@ -12,6 +12,19 @@ export interface AuthUser {
 	active: boolean;
 }
 
+export interface AdminUserInput {
+	name: string;
+	lastname: string;
+	email: string;
+	role: UserRole;
+	active?: boolean;
+}
+
+export interface UserListParams {
+	page?: number;
+	limit?: number;
+}
+
 export interface Paginated<T> {
 	items: T[];
 	page: number;
