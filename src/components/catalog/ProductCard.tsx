@@ -11,7 +11,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-	const addItem = useCartStore((state) => state.addItem);
+	const addProduct = useCartStore((state) => state.addProduct);
 	const [added, setAdded] = useState(false);
 	const image = product.images[0];
 	const category = productCategoryName(product);
@@ -69,8 +69,12 @@ export function ProductCard({ product }: ProductCardProps) {
 					className="w-100"
 					disabled={product.stock <= 0}
 					onClick={() => {
-						addItem({ id: product._id, name: product.name, price: product.price });
-						setAdded(true);
+						const count = addProduct(product._id, 1, {
+							price: product.price,
+							currency: product.currency,
+							stock: product.stock,
+						});
+						if (count > 0) setAdded(true);
 					}}
 					aria-live="polite"
 				>

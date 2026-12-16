@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Container, Spinner } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { useMyOrders } from "@/api/hooks/useOrders";
@@ -9,6 +9,18 @@ import { PurchaseList } from "./purchases/PurchaseList";
 export function PurchasesPage() {
 	const orders = useMyOrders();
 	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+	const detailRef = useRef<HTMLDivElement | null>(null);
+
+	useEffect(() => {
+		if (!selectedOrderId || !orders.data) return;
+		const exists = orders.data.some((order) => order._id === selectedOrderId);
+		if (!exists) setSelectedOrderId(null);
+	}, [orders.data, selectedOrderId]);
+
+	useEffect(() => {
+		if (!selectedOrderId) return;
+		detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+	}, [selectedOrderId]);
 
 	return (
 		<Container className="py-4 py-md-5">
@@ -54,12 +66,30 @@ export function PurchasesPage() {
 
 			{!orders.isPending && !orders.isError && orders.data.length > 0 && (
 				<>
-					<PurchaseList orders={orders.data} onViewDetail={setSelectedOrderId} />
+					<div className="d-flex justify-content-end mb-3">
+						<Button
+							variant="outline-secondary"
+							size="sm"
+							onClick={() => void orders.refetch()}
+							disabled={orders.isFetching}
+						>
+							{orders.isFetching ? "Actualizando…" : "Actualizar listado"}
+						</Button>
+					</div>
+					<PurchaseList
+						orders={orders.data}
+						selectedOrderId={selectedOrderId}
+						onViewDetail={(orderId) =>
+							setSelectedOrderId((current) => (current === orderId ? null : orderId))
+						}
+					/>
 					{selectedOrderId && (
-						<PurchaseDetail
-							orderId={selectedOrderId}
-							onClose={() => setSelectedOrderId(null)}
-						/>
+						<div className="mt-4" ref={detailRef}>
+							<PurchaseDetail
+								orderId={selectedOrderId}
+								onClose={() => setSelectedOrderId(null)}
+							/>
+						</div>
 					)}
 				</>
 			)}

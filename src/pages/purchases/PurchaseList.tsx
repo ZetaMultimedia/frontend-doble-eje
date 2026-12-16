@@ -6,17 +6,19 @@ import { countOrderItems, formatPurchaseDate, shortOrderId } from "./purchaseUti
 
 interface PurchaseListProps {
 	orders: Order[];
+	selectedOrderId: string | null;
 	onViewDetail: (orderId: string) => void;
 }
 
-export function PurchaseList({ orders, onViewDetail }: PurchaseListProps) {
+export function PurchaseList({ orders, selectedOrderId, onViewDetail }: PurchaseListProps) {
 	return (
 		<Row as="ul" className="list-unstyled g-3 mb-0" aria-label="Listado de compras">
 			{orders.map((order) => {
 				const itemCount = countOrderItems(order.items);
+				const isSelected = selectedOrderId === order._id;
 				return (
 					<Col as="li" xs={12} key={order._id}>
-						<Card className="border-0 shadow-sm">
+						<Card className={`shadow-sm ${isSelected ? "border-primary" : "border-0"}`}>
 							<Card.Body className="p-3 p-md-4">
 								<Row className="g-3 align-items-md-center">
 									<Col xs={12} md={4} lg={3}>
@@ -54,11 +56,13 @@ export function PurchaseList({ orders, onViewDetail }: PurchaseListProps) {
 
 									<Col xs={12} sm={6} md={2} lg={3} className="text-sm-start text-md-end">
 										<Button
-											variant="outline-primary"
+											variant={isSelected ? "primary" : "outline-primary"}
 											onClick={() => onViewDetail(order._id)}
-											aria-label={`Ver detalle del pedido ${shortOrderId(order._id)}`}
+											aria-label={`${isSelected ? "Cerrar" : "Ver"} detalle del pedido ${shortOrderId(order._id)}`}
+											aria-expanded={isSelected}
+											aria-controls={`purchase-detail-${order._id}`}
 										>
-											Ver detalle
+											{isSelected ? "Cerrar detalle" : "Ver detalle"}
 										</Button>
 									</Col>
 								</Row>

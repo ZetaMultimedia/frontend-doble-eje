@@ -6,6 +6,10 @@ export const PURCHASE_STATUS: Record<OrderStatus, { label: string; bg: string; t
 	CANCELLED: { label: "Cancelado", bg: "secondary" },
 };
 
+export function statusLabel(status: OrderStatus) {
+	return PURCHASE_STATUS[status].label;
+}
+
 export function formatPurchaseDate(value: string) {
 	return new Date(value).toLocaleString("es-AR", {
 		dateStyle: "medium",
