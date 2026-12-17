@@ -46,6 +46,42 @@ function safeHref(url: string): string | null {
 	}
 }
 
+function formatPriceLabel(text: string): string {
+	const match = text.match(/^(\*\*)?(Precio:\s*)(\$?\s*[\d.,]+(?:\s*(?:ARS|USD))?)(\*\*)?$/i);
+	if (!match) return text;
+	const open = match[1] ?? "";
+	const label = match[2] ?? "";
+	const value = match[3] ?? "";
+	const close = match[4] ?? "";
+	const currencyMatch = value.match(/\b(ARS|USD)\b/i);
+	const currency = currencyMatch?.[1] ? ` ${currencyMatch[1].toUpperCase()}` : "";
+	const raw = value.replace(/[^\d.,]/g, "");
+	if (!raw) return text;
+	const separators = raw.match(/[.,]/g) ?? [];
+	let normalized = raw;
+	if (separators.length > 1) {
+		const lastSeparator = separators[separators.length - 1] ?? "";
+		if (new Set(separators).size === 1) {
+			normalized = raw.replace(new RegExp(`\\${lastSeparator}`, "g"), "");
+		} else {
+			const decimalSeparator = lastSeparator;
+			const thousandsSeparator = decimalSeparator === "." ? "," : ".";
+			const lastIndex = raw.lastIndexOf(decimalSeparator);
+			const before = raw.slice(0, lastIndex).replace(new RegExp(`\\${thousandsSeparator}`, "g"), "");
+			normalized = `${before}.${raw.slice(lastIndex + 1)}`;
+		}
+	} else if (separators.length === 1) {
+		const separator = separators[0] ?? "";
+		const decimals = (raw.split(separator)[1] ?? "").length;
+		if (decimals === 3) normalized = raw.replace(separator, "");
+		else if (decimals > 0 && decimals <= 2) normalized = raw.replace(separator, ".");
+	}
+	const [integerPart = "0", decimalPart] = normalized.split(".");
+	const grouped = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+	const amount = `${grouped}${decimalPart ? `,${decimalPart}` : ""}`;
+	return `${open}${label}$${amount}${currency}${close}`;
+}
+
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
 	const nodes: ReactNode[] = [];
 	const pattern = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]+)/g;
@@ -146,7 +182,7 @@ function renderMessageText(text: string): ReactNode {
 				<p key={key} className={"chat-widget-paragraph" + kindClass}>
 					{content.map((line, i) => (
 						<span key={i}>
-							{renderInline(line, key + "-" + i)}
+							{renderInline(isPriceLabel ? formatPriceLabel(line) : line, key + "-" + i)}
 							{i < content.length - 1 ? <br /> : null}
 						</span>
 					))}
@@ -187,16 +223,15 @@ function renderMessageText(text: string): ReactNode {
 
 			if (ol) {
 				flushParagraph("p-" + blockIndex + "-" + i);
-				const items: { n: number; text: string }[] = [{ n: Number(ol[1]), text: ol[2] ?? "" }];
+				const items: string[] = [ol[2] ?? ""];
 				while (i + 1 < lines.length && /^\s*\d+[.)]\s+/.test(lines[i + 1] ?? "")) {
 					i++;
-					const next = (lines[i] ?? "").match(/^\s*(\d+)[.)]\s+(.*)$/);
-					if (next) items.push({ n: Number(next[1]), text: next[2] ?? "" });
+					const next = (lines[i] ?? "").match(/^\s*\d+[.)]\s+(.*)$/);
+					if (next) items.push(next[1] ?? "");
 				}
-				const start = items[0]?.n ?? 1;
 				nodes.push(
-					<ol key={"ol-" + blockIndex + "-" + i} className="chat-widget-list" start={start}>
-						{items.map((item, j) => <li key={j} value={item.n}>{renderInline(item.text, "ol-" + blockIndex + "-" + i + "-" + j)}</li>)}
+					<ol key={"ol-" + blockIndex + "-" + i} className="chat-widget-list">
+						{items.map((item, j) => <li key={j}>{renderInline(item, "ol-" + blockIndex + "-" + i + "-" + j)}</li>)}
 					</ol>,
 				);
 				continue;
