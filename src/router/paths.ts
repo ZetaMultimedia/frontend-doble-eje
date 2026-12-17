@@ -14,6 +14,8 @@ export const PATHS = {
 	checkout: "/checkout",
 	admin: "/admin",
 	adminCatalog: "/admin/catalogo",
+	adminDistributions: "/admin/distribuciones",
+	adminMetrics: "/admin/metricas",
 	adminOrders: "/admin/pedidos",
 	adminPromotions: "/admin/promociones",
 	adminUsers: "/admin/users",
