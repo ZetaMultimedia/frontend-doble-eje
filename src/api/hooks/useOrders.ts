@@ -48,7 +48,11 @@ export function useUpdateOrderStatus() {
 	return useMutation({
 		mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
 			ordersService.updateStatus(id, status),
-		onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+		onSettled: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+			]),
 	});
 }
 
@@ -56,6 +60,10 @@ export function useCreateManualOrder() {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (input: ManualOrderInput) => ordersService.createManual(input),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+		onSuccess: () =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+			]),
 	});
 }
