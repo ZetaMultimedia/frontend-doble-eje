@@ -9,7 +9,9 @@ import { useAuthStore } from "@/store/auth.store";
 // loads, so reloading the page keeps the user logged in.
 export function RootLayout() {
 	const checkSession = useAuthStore((state) => state.checkSession);
-	const isHome = useLocation().pathname === PATHS.home;
+	const pathname = useLocation().pathname;
+	const isHome = pathname === PATHS.home;
+	const isAdminPanel = pathname === PATHS.admin || pathname.startsWith(`${PATHS.admin}/`);
 
 	useEffect(() => {
 		void checkSession();
@@ -17,18 +19,17 @@ export function RootLayout() {
 
 	return (
 		<div className={`d-flex flex-column min-vh-100 ${isHome ? "bg-body text-body" : ""}`}>
-			<AppNavbar />
+			{!isAdminPanel && <AppNavbar />}
 
 			<main className="flex-grow-1">
 				<Outlet />
 			</main>
 
-			{/* TODO (10 - feat/footer): replace with <Footer /> */}
-			<footer className="border-top">
-				<Container className="py-3 small text-body-secondary">
-					© Doble Eje
-				</Container>
-			</footer>
+			{!isAdminPanel && (
+				<footer className="border-top">
+					<Container className="py-3 small text-body-secondary">© Doble Eje</Container>
+				</footer>
+			)}
 
 			<ScrollRestoration />
 		</div>

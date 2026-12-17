@@ -13,16 +13,16 @@ import { ContactPage } from "@/pages/ContactPage";
 import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
 import {
-	AdminPage,
 	AdminUsersPage,
 	CheckoutPage,
-	ContactPage,
-	LoginPage,
 	PurchasesPage,
 } from "./placeholders";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
 import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
 import { AdminCouponsPage } from "@/pages/admin/AdminCouponsPage";
+import { AdminLayout } from "@/layouts/AdminLayout";
+import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
+import { AdminModulePage } from "@/pages/admin/AdminModulePage";
 
 export const router = createBrowserRouter([
 	{
@@ -58,17 +58,27 @@ export const router = createBrowserRouter([
 			{
 				element: <ProtectedRoute roles={ADMIN_ROLES} />,
 				children: [
-					{ path: PATHS.admin, element: <AdminPage /> },
-					{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
-					{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
-					{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
+					{
+						path: PATHS.admin,
+						element: <AdminLayout />,
+						children: [
+							{ index: true, element: <AdminDashboardPage /> },
+							{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
+							{
+								path: PATHS.adminDistributions,
+								element: <AdminModulePage section="distributions" />,
+							},
+							{ path: PATHS.adminMetrics, element: <AdminModulePage section="metrics" /> },
+							{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
+							{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
+							{
+								path: PATHS.adminUsers,
+								element: <ProtectedRoute roles={["MASTER_ADMIN"]} />,
+								children: [{ index: true, element: <AdminUsersPage /> }],
+							},
+						],
+					},
 				],
-			},
-
-			// Master Admin only
-			{
-				element: <ProtectedRoute roles={["MASTER_ADMIN"]} />,
-				children: [{ path: PATHS.adminUsers, element: <AdminUsersPage /> }],
 			},
 
 			{ path: "*", element: <NotFoundPage /> },
