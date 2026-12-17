@@ -13,6 +13,7 @@ export function MetricsFilters({ value, onChange }: Props) {
 	const zones = useMetrics("zones");
 	const customers = useMetrics("customers", { limit: 100 });
 	const products = useProducts({ limit: 50, includeInactive: true });
+	const kits = useMetrics("products");
 
 	const set = (key: keyof MetricsParams, next: string) => onChange({ ...value, [key]: next || undefined });
 
@@ -44,6 +45,9 @@ export function MetricsFilters({ value, onChange }: Props) {
 	const customerOptions = new Map(
 		customers.data?.customers.map((c) => [c.userId, `${c.firstName} ${c.lastName}`]),
 	);
+	const kitOptions = new Map(
+	kits.data?.kits.flatMap((k): [string, string][] => (k.kitId ? [[k.kitId, k.name]] : [])),
+	);
 
 	return (
 		<Card className="mb-4">
@@ -56,14 +60,17 @@ export function MetricsFilters({ value, onChange }: Props) {
 						["DIRECT_WIRE", "Transferencia"],
 					])}
 					{select("status", "Estado del pago", [
-						["CONFIRMED", "Confirmado"],
 						["PENDING", "Pendiente"],
-						["CANCELLED", "Cancelado"],
+						["RECEIPT_SENT", "Comprobante enviado"],
+						["IN_REVIEW", "En revisión"],
+						["APPROVED", "Aprobado"],
 						["REJECTED", "Rechazado"],
+						["CANCELLED", "Cancelado"],
 					])}
 					{select("zone", "Zona", zones.data?.zones.map((z) => [z.zoneId, z.name]) ?? [])}
 					{select("customer", "Cliente", [...customerOptions])}
 					{select("product", "Producto", products.data?.items.map((p) => [p._id, p.name]) ?? [])}
+					{select("kit", "Kit", [...kitOptions])}
 					<Col xs={12} sm={6} lg={3} className="d-flex align-items-end">
 						<Button variant="outline-secondary" className="w-100" onClick={() => onChange({})}>
 							Limpiar filtros
