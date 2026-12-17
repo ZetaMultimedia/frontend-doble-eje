@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Button, Form, Spinner } from "react-bootstrap";
 import { apiFetch } from "@/api/client";
 import { ApiError } from "@/api/errors";
@@ -35,6 +36,92 @@ function errorMessage(error: unknown) {
 	return "No pudimos enviar tu mensaje. Intentá nuevamente.";
 }
 
+function safeHref(url: string): string | null {
+	try {
+		const parsed = new URL(url);
+		if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.toString();
+		return null;
+	} catch {
+		return null;
+	}
+}
+
+function renderInline(text: string, keyPrefix: string): ReactNode[] {
+	const nodes: ReactNode[] = [];
+	const pattern = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]+)/g;
+	let lastIndex = 0;
+	let match: RegExpExecArray | null;
+	let part = 0;
+	while ((match = pattern.exec(text)) !== null) {
+		const index = match.index;
+		if (index > lastIndex) nodes.push(text.slice(lastIndex, index));
+		const token = match[0];
+		const key = keyPrefix + "-" + part++;
+		if (token.startsWith("**") && token.endsWith("**")) {
+			nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>);
+		} else if (token.startsWith("*") && token.endsWith("*")) {
+			nodes.push(<em key={key}>{token.slice(1, -1)}</em>);
+		} else if (token.startsWith("[")) {
+			const labelMatch = token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+			const href = labelMatch?.[2] ? safeHref(labelMatch[2]) : null;
+			const label = labelMatch?.[1];
+			if (label && href) {
+				nodes.push(<a key={key} href={href} target="_blank" rel="noopener noreferrer">{label}</a>);
+			} else {
+				nodes.push(token);
+			}
+		} else {
+			const href = safeHref(token);
+			if (href) {
+				nodes.push(<a key={key} href={href} target="_blank" rel="noopener noreferrer">{token}</a>);
+			} else {
+				nodes.push(token);
+			}
+		}
+		lastIndex = index + token.length;
+	}
+	if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+	return nodes.length > 0 ? nodes : [text];
+}
+
+function renderMessageText(text: string): ReactNode {
+	const blocks = text.replace(/\r\n/g, "\n").split(/\n{2,}/);
+	return blocks.map((block, blockIndex) => {
+		const lines = block.split("\n").filter((line) => line.trim() !== "");
+		if (lines.length === 0) return null;
+		const isUnordered = lines.every((line) => /^\s*[-*]\s+/.test(line));
+		const isOrdered = lines.every((line) => /^\s*\d+\.\s+/.test(line));
+		if (isUnordered) {
+			return (
+				<ul key={"b-" + blockIndex} className="chat-widget-list">
+					{lines.map((line, i) => (
+						<li key={i}>{renderInline(line.replace(/^\s*[-*]\s+/, ""), "ul-" + blockIndex + "-" + i)}</li>
+					))}
+				</ul>
+			);
+		}
+		if (isOrdered) {
+			return (
+				<ol key={"b-" + blockIndex} className="chat-widget-list">
+					{lines.map((line, i) => (
+						<li key={i}>{renderInline(line.replace(/^\s*\d+\.\s+/, ""), "ol-" + blockIndex + "-" + i)}</li>
+					))}
+				</ol>
+			);
+		}
+		return (
+			<p key={"b-" + blockIndex} className="chat-widget-paragraph">
+				{block.split("\n").map((line, i, arr) => (
+					<span key={i}>
+						{renderInline(line, "p-" + blockIndex + "-" + i)}
+						{i < arr.length - 1 ? <br /> : null}
+					</span>
+				))}
+			</p>
+		);
+	});
+}
+
 export function ChatWidget() {
 	const [isOpen, setIsOpen] = useState(false);
 	const [input, setInput] = useState("");
@@ -43,6 +130,8 @@ export function ChatWidget() {
 	const [pendingMessage, setPendingMessage] = useState<string | null>(null);
 	const listRef = useRef<HTMLDivElement | null>(null);
 	const inputRef = useRef<HTMLTextAreaElement | null>(null);
+	const widgetRef = useRef<HTMLDivElement | null>(null);
+	const keepFocusRef = useRef(false);
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -53,6 +142,22 @@ export function ChatWidget() {
 	useEffect(() => {
 		if (isOpen) inputRef.current?.focus();
 	}, [isOpen]);
+
+	useEffect(() => {
+		if (!isOpen) return;
+		const handlePointerDown = (event: PointerEvent) => {
+			const target = event.target;
+			if (!(target instanceof Node)) return;
+			if (widgetRef.current?.contains(target)) return;
+			setIsOpen(false);
+		};
+		document.addEventListener("pointerdown", handlePointerDown);
+		return () => document.removeEventListener("pointerdown", handlePointerDown);
+	}, [isOpen]);
+
+	const focusInput = () => {
+		inputRef.current?.focus();
+	};
 
 	const sendMessage = async (rawMessage: string, options?: { appendUser?: boolean }) => {
 		const message = rawMessage.trim();
@@ -68,6 +173,8 @@ export function ChatWidget() {
 		setInput("");
 		setIsLoading(true);
 		setPendingMessage(message);
+		keepFocusRef.current = true;
+		requestAnimationFrame(() => focusInput());
 
 		try {
 			const data = await apiFetch<ChatbotResponse>("/chatbot", {
@@ -94,6 +201,12 @@ export function ChatWidget() {
 			]);
 		} finally {
 			setIsLoading(false);
+			const active = document.activeElement;
+			const focusInsideWidget = active instanceof Node && widgetRef.current?.contains(active);
+			const focusOnTextarea = active === inputRef.current;
+			if (keepFocusRef.current && !focusOnTextarea && !focusInsideWidget) {
+				requestAnimationFrame(() => focusInput());
+			}
 		}
 	};
 
@@ -120,12 +233,14 @@ export function ChatWidget() {
 	const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
 		if (event.key === "Enter" && !event.shiftKey) {
 			event.preventDefault();
-			void sendMessage(input);
+			if (!isLoading && input.trim()) {
+				void sendMessage(input);
+			}
 		}
 	};
 
 	return (
-		<div className={`chat-widget ${isOpen ? "is-open" : ""}`} aria-live="off">
+		<div ref={widgetRef} className={"chat-widget " + (isOpen ? "is-open" : "")} aria-live="off">
 			{isOpen && (
 				<section className="chat-widget-panel" aria-label="Asistente de Doble Eje Tools">
 					<header className="chat-widget-header">
@@ -151,13 +266,13 @@ export function ChatWidget() {
 						{messages.map((message) => (
 							<div
 								key={message.id}
-								className={`chat-widget-message is-${message.role}${message.status === "error" ? " is-error" : ""}`}
+								className={"chat-widget-message is-" + message.role + (message.status === "error" ? " is-error" : "")}
 							>
 								<p className="chat-widget-message-author mb-1">
 									{message.role === "user" ? "Vos" : "Asistente"}
 								</p>
 								<div className="chat-widget-bubble">
-									<p className="mb-0">{message.text}</p>
+									<div className="chat-widget-content">{renderMessageText(message.text)}</div>
 									{message.status === "error" && pendingMessage && !isLoading && (
 										<Button
 											variant="outline-light"
@@ -198,11 +313,20 @@ export function ChatWidget() {
 							value={input}
 							onChange={(event) => setInput(event.target.value)}
 							onKeyDown={handleKeyDown}
-							disabled={isLoading}
+							onFocus={() => {
+								keepFocusRef.current = true;
+							}}
+							onBlur={(event) => {
+								const next = event.relatedTarget;
+								if (next instanceof Node && widgetRef.current?.contains(next)) return;
+								keepFocusRef.current = false;
+							}}
 						/>
 						<div className="chat-widget-form-footer">
-							<span className="chat-widget-hint">Enter para enviar</span>
-							<Button type="submit" variant="primary" disabled={isLoading || !input.trim()}>
+							<span className="chat-widget-hint">
+								{isLoading ? "Podés seguir escribiendo mientras responde" : "Enter para enviar"}
+							</span>
+							<Button type="submit" variant="primary" className="chat-widget-send" disabled={isLoading || !input.trim()}>
 								Enviar
 							</Button>
 						</div>
