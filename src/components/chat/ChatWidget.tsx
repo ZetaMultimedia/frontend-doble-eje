@@ -85,41 +85,129 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
 }
 
 function renderMessageText(text: string): ReactNode {
-	const blocks = text.replace(/\r\n/g, "\n").split(/\n{2,}/);
-	return blocks.map((block, blockIndex) => {
-		const lines = block.split("\n").filter((line) => line.trim() !== "");
-		if (lines.length === 0) return null;
+	const normalized = text.replace(/\r\n/g, "\n").trim();
+	if (!normalized) return null;
+	const blocks = normalized.split(/\n{2,}/);
+	const nodes: ReactNode[] = [];
+
+	blocks.forEach((block, blockIndex) => {
+		const lines = block.split("\n").map((line) => line.trimEnd()).filter((line) => line.trim() !== "");
+		if (lines.length === 0) return;
+
+		const headingLines = lines.filter((line) => /^#{1,3}\s+/.test(line));
+		if (headingLines.length === lines.length) {
+			lines.forEach((line, i) => {
+				nodes.push(
+					<p key={"h-" + blockIndex + "-" + i} className="chat-widget-heading">
+						{renderInline(line.replace(/^#{1,3}\s+/, ""), "h-" + blockIndex + "-" + i)}
+					</p>,
+				);
+			});
+			return;
+		}
+
 		const isUnordered = lines.every((line) => /^\s*[-*]\s+/.test(line));
-		const isOrdered = lines.every((line) => /^\s*\d+\.\s+/.test(line));
+		const isOrdered = lines.every((line) => /^\s*\d+[.)]\s+/.test(line));
+
 		if (isUnordered) {
-			return (
-				<ul key={"b-" + blockIndex} className="chat-widget-list">
+			nodes.push(
+				<ul key={"ul-" + blockIndex} className="chat-widget-list">
 					{lines.map((line, i) => (
 						<li key={i}>{renderInline(line.replace(/^\s*[-*]\s+/, ""), "ul-" + blockIndex + "-" + i)}</li>
 					))}
-				</ul>
+				</ul>,
 			);
+			return;
 		}
+
 		if (isOrdered) {
-			return (
-				<ol key={"b-" + blockIndex} className="chat-widget-list">
+			nodes.push(
+				<ol key={"ol-" + blockIndex} className="chat-widget-list">
 					{lines.map((line, i) => (
-						<li key={i}>{renderInline(line.replace(/^\s*\d+\.\s+/, ""), "ol-" + blockIndex + "-" + i)}</li>
+						<li key={i}>{renderInline(line.replace(/^\s*\d+[.)]\s+/, ""), "ol-" + blockIndex + "-" + i)}</li>
 					))}
-				</ol>
+				</ol>,
 			);
+			return;
 		}
-		return (
-			<p key={"b-" + blockIndex} className="chat-widget-paragraph">
-				{block.split("\n").map((line, i, arr) => (
-					<span key={i}>
-						{renderInline(line, "p-" + blockIndex + "-" + i)}
-						{i < arr.length - 1 ? <br /> : null}
-					</span>
-				))}
-			</p>
-		);
+
+		const paragraphLines: string[] = [];
+		const flushParagraph = (key: string) => {
+			if (paragraphLines.length === 0) return;
+			const content = [...paragraphLines];
+			paragraphLines.length = 0;
+			const single = content.length === 1 ? (content[0] ?? "").trim() : "";
+			const isBoldLine = single.length > 0 && /^\*\*[^*\n]+\*\*$/.test(single);
+			const boldText = isBoldLine ? single.slice(2, -2).trim() : "";
+			const isPriceLabel = isBoldLine && /^precio\s*:/i.test(boldText);
+			const isProductLabel = isBoldLine && !isPriceLabel;
+			const kindClass = isPriceLabel ? " is-price-line" : (isProductLabel ? " is-product-name" : "");
+			nodes.push(
+				<p key={key} className={"chat-widget-paragraph" + kindClass}>
+					{content.map((line, i) => (
+						<span key={i}>
+							{renderInline(line, key + "-" + i)}
+							{i < content.length - 1 ? <br /> : null}
+						</span>
+					))}
+				</p>,
+			);
+		};
+
+		for (let i = 0; i < lines.length; i++) {
+			const line = lines[i] ?? "";
+			const heading = line.match(/^#{1,3}\s+(.+)/);
+			const ul = line.match(/^\s*[-*]\s+(.+)/);
+			const ol = line.match(/^\s*(\d+)[.)]\s+(.+)/);
+
+			if (heading?.[1]) {
+				flushParagraph("p-" + blockIndex + "-" + i);
+				nodes.push(
+					<p key={"h-" + blockIndex + "-" + i} className="chat-widget-heading">
+						{renderInline(heading[1], "h-" + blockIndex + "-" + i)}
+					</p>,
+				);
+				continue;
+			}
+
+			if (ul?.[1]) {
+				flushParagraph("p-" + blockIndex + "-" + i);
+				const items: string[] = [ul[1]];
+				while (i + 1 < lines.length && /^\s*[-*]\s+/.test(lines[i + 1] ?? "")) {
+					i++;
+					items.push((lines[i] ?? "").replace(/^\s*[-*]\s+/, ""));
+				}
+				nodes.push(
+					<ul key={"ul-" + blockIndex + "-" + i} className="chat-widget-list">
+						{items.map((item, j) => <li key={j}>{renderInline(item, "ul-" + blockIndex + "-" + i + "-" + j)}</li>)}
+					</ul>,
+				);
+				continue;
+			}
+
+			if (ol) {
+				flushParagraph("p-" + blockIndex + "-" + i);
+				const items: { n: number; text: string }[] = [{ n: Number(ol[1]), text: ol[2] ?? "" }];
+				while (i + 1 < lines.length && /^\s*\d+[.)]\s+/.test(lines[i + 1] ?? "")) {
+					i++;
+					const next = (lines[i] ?? "").match(/^\s*(\d+)[.)]\s+(.*)$/);
+					if (next) items.push({ n: Number(next[1]), text: next[2] ?? "" });
+				}
+				const start = items[0]?.n ?? 1;
+				nodes.push(
+					<ol key={"ol-" + blockIndex + "-" + i} className="chat-widget-list" start={start}>
+						{items.map((item, j) => <li key={j} value={item.n}>{renderInline(item.text, "ol-" + blockIndex + "-" + i + "-" + j)}</li>)}
+					</ol>,
+				);
+				continue;
+			}
+
+			paragraphLines.push(line);
+		}
+		flushParagraph("p-" + blockIndex + "-end");
 	});
+
+	return nodes;
 }
 
 export function ChatWidget() {
