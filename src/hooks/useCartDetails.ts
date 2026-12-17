@@ -107,7 +107,7 @@ export function useCartDetails() {
 	const totals = new Map<Currency, CartTotals>();
 	for (const detail of details) {
 		if (detail.subtotal === undefined || !detail.currency) continue;
-		if (detail.issues.some((issue) => issue.kind === "unavailable" || issue.kind === "out-of-stock")) continue;
+		if (detail.issues.some(isBlocking)) continue;
 		const entry = totals.get(detail.currency) ?? {
 			currency: detail.currency,
 			subtotal: 0,

@@ -25,7 +25,7 @@ const STATUS_MESSAGES: Record<number, string> = {
 	401: "Tu sesión expiró. Iniciá sesión de nuevo.",
 	403: "No tenés permisos para realizar esta acción.",
 	404: "No encontramos lo que buscabas.",
-	409: "Hay un conflicto con los datos enviados.",
+	409: "No hay stock suficiente para completar el pedido.",
 	429: "Demasiados intentos. Probá de nuevo en unos minutos.",
 	500: "Algo salió mal en el servidor. Probá de nuevo en un momento.",
 };
