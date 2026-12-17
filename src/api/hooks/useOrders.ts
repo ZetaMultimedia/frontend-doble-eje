@@ -6,6 +6,8 @@ export function useMyOrders() {
 	return useQuery({
 		queryKey: queryKeys.orders.mine,
 		queryFn: ({ signal }) => ordersService.listMine(signal),
+		refetchInterval: 30_000,
+		refetchIntervalInBackground: false,
 	});
 }
 
@@ -22,6 +24,8 @@ export function useOrder(id: string | undefined) {
 		queryKey: queryKeys.orders.detail(id ?? ""),
 		queryFn: ({ signal }) => ordersService.getById(id!, signal),
 		enabled: Boolean(id),
+		refetchInterval: 30_000,
+		refetchIntervalInBackground: false,
 	});
 }
 
