@@ -2,7 +2,7 @@ import { apiFetch } from "../client";
 import type { Currency } from "../types";
 
 export type PaymentMethod = "CASH" | "DIRECT_WIRE";
-export type PaymentStatus = "CONFIRMED" | "PENDING" | "CANCELLED" | "REJECTED";
+export type PaymentStatus = "PENDING" | "RECEIPT_SENT" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED";
 
 export interface MetricsParams {
 	from?: string;
@@ -10,6 +10,7 @@ export interface MetricsParams {
 	zone?: string;
 	customer?: string;
 	product?: string;
+	kit?: string;
 	method?: PaymentMethod;
 	status?: PaymentStatus;
 	limit?: number;
@@ -36,7 +37,7 @@ export interface MetricsSummary {
 	payments: Payment[];
 	reservations: { orders: number; units: number };
 	stock: { activeProducts: number; units: number; outOfStock: number; lowStock: number };
-	coupons: { code: string; paymentMethod: PaymentMethod; currency: Currency; orders: number; revenue: number }[];
+	coupons: { code: string; paymentMethod: PaymentMethod; currency: Currency; orders: number; revenue: number; discount: number }[];
 }
 
 export interface MetricsZones {

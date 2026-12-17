@@ -10,7 +10,14 @@ import { MetricsFilters } from "./metrics/MetricsFilters";
 import { MetricsSection } from "./metrics/MetricsSection";
 
 const METHOD = { CASH: "Efectivo", DIRECT_WIRE: "Transferencia" };
-const STATUS = { CONFIRMED: "Confirmado", PENDING: "Pendiente", CANCELLED: "Cancelado", REJECTED: "Rechazado" };
+const STATUS = {
+	PENDING: "Pendiente",
+	RECEIPT_SENT: "Comprobante enviado",
+	IN_REVIEW: "En revisión",
+	APPROVED: "Aprobado",
+	REJECTED: "Rechazado",
+	CANCELLED: "Cancelado",
+};
 
 // Los montos nunca se suman entre monedas.
 const money = (sales: Sales[]) =>
