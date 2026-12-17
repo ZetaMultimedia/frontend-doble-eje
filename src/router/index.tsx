@@ -23,6 +23,7 @@ import { AdminCouponsPage } from "@/pages/admin/AdminCouponsPage";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
 import { AdminModulePage } from "@/pages/admin/AdminModulePage";
+import { AdminMetricsPage } from "@/pages/admin/AdminMetricsPage";
 
 export const router = createBrowserRouter([
 	{
@@ -68,7 +69,7 @@ export const router = createBrowserRouter([
 								path: PATHS.adminDistributions,
 								element: <AdminModulePage section="distributions" />,
 							},
-							{ path: PATHS.adminMetrics, element: <AdminModulePage section="metrics" /> },
+							{ path: PATHS.adminMetrics, element: <AdminMetricsPage /> },
 							{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
 							{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
 							{
