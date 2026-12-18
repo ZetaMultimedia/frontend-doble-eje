@@ -67,6 +67,7 @@ export function ContactPage() {
 		watch,
 		reset,
 		setError,
+		setValue,
 		formState: { errors },
 	} = useForm<ContactFormInput, unknown, ContactFormValues>({
 		resolver: zodResolver(contactFormSchema),
@@ -91,23 +92,32 @@ export function ContactPage() {
 				preferredDate: values.preferredDate?.trim() || undefined,
 				preferredTime: values.preferredTime?.trim() || undefined,
 				message: values.message.trim(),
-				website: values.website?.trim() || undefined,
 			});
 			setSubmittedMessage(response.message);
 			reset(contactFormDefaultValues);
 		} catch (error) {
 			if (error instanceof ApiError) {
-				let mappedFieldError = false;
+				let mappedVisibleFieldError = false;
+				let hiddenFieldMessage: string | null = null;
 				for (const [field, message] of Object.entries(error.fieldErrors)) {
+					if (field === "website") {
+						hiddenFieldMessage = message;
+						continue;
+					}
 					if (isContactField(field)) {
 						setError(field, { type: "server", message });
-						mappedFieldError = true;
+						mappedVisibleFieldError = true;
 					}
 				}
-				if (error.status === 400 && !mappedFieldError) {
+				if (hiddenFieldMessage) {
+					setValue("website", "");
+					setSubmitError("No pudimos enviar la consulta. Revisá los datos e intentá nuevamente.");
+				} else if (error.status === 400 && !mappedVisibleFieldError) {
 					setSubmitError(error.message);
 				} else if (error.status !== 400) {
 					setSubmitError(error.message);
+				} else if (error.status === 400 && mappedVisibleFieldError) {
+					setSubmitError("Revisá los campos marcados e intentá nuevamente.");
 				}
 			} else {
 				setSubmitError("No pudimos enviar la consulta. Probá de nuevo.");
