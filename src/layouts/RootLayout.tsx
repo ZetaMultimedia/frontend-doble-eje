@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Container } from "react-bootstrap";
 import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { AppNavbar } from "@/components/navbar";
 import { PATHS } from "@/router/paths";
 import { useAuthStore } from "@/store/auth.store";
@@ -30,6 +31,8 @@ export function RootLayout() {
 					<Container className="py-3 small text-body-secondary">© Doble Eje</Container>
 				</footer>
 			)}
+
+			{!isAdminPanel && <ChatWidget />}
 
 			<ScrollRestoration />
 		</div>
