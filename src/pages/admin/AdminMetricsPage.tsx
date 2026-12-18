@@ -10,7 +10,14 @@ import { MetricsFilters } from "./metrics/MetricsFilters";
 import { MetricsSection } from "./metrics/MetricsSection";
 
 const METHOD = { CASH: "Efectivo", DIRECT_WIRE: "Transferencia" };
-const STATUS = { CONFIRMED: "Confirmado", PENDING: "Pendiente", CANCELLED: "Cancelado", REJECTED: "Rechazado" };
+const STATUS = {
+	PENDING: "Pendiente",
+	RECEIPT_SENT: "Comprobante enviado",
+	IN_REVIEW: "En revisión",
+	APPROVED: "Aprobado",
+	REJECTED: "Rechazado",
+	CANCELLED: "Cancelado",
+};
 
 // Los montos nunca se suman entre monedas.
 const money = (sales: Sales[]) =>
@@ -34,6 +41,7 @@ export function AdminMetricsPage() {
 	const cards = data
 		? [
 				{ label: "Ventas confirmadas", value: money(data.sales) },
+				{ label: "Pedidos", value: data.payments.reduce((total, p) => total + p.orders, 0) },
 				{
 					label: "Ticket promedio",
 					value: data.sales.map((s) => formatPrice(s.averageTicket, s.currency)).join(" · ") || "—",
@@ -170,12 +178,18 @@ export function AdminMetricsPage() {
 				}))}
 			/>
 
-			<MetricsSection
+				<MetricsSection
 				title="Impacto de cupones"
-				headers={["Cupón", "Método", "Pedidos", "Ventas"]}
+				headers={["Cupón", "Método", "Pedidos", "Descuento", "Ventas"]}
 				rows={(data?.coupons ?? []).map((c) => ({
 					key: `${c.code}-${c.paymentMethod}-${c.currency}`,
-					cells: [c.code, METHOD[c.paymentMethod], c.orders, formatPrice(c.revenue, c.currency)],
+					cells: [
+						c.code,
+						METHOD[c.paymentMethod],
+						c.orders,
+						c.discount ? formatPrice(c.discount, c.currency) : "—",
+						formatPrice(c.revenue, c.currency),
+					],
 				}))}
 			/>
 		</Container>
