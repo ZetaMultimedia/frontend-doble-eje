@@ -4,7 +4,7 @@ This template provides a minimal setup to get React working in Vite with HMR and
 
 ## Configuración y despliegue
 
-Copiar `.env.example` a `.env` para development, a `.env.staging` para staging y a `.env.production` para production. Vite incluye en el bundle solo las variables públicas, así que no van ahí secretos ni credenciales de Cloudinary.
+Copiar `.env.example` a `.env` para development, a `.env.staging` para staging y a `.env.production` para production. Al copiarlo para staging o production, reemplazar los valores de development por los del ambiente correspondiente; en `.env.example` esos ejemplos están comentados. Vite incluye en el bundle solo las variables públicas, así que no van ahí secretos ni credenciales de Cloudinary.
 
 | Entorno | Archivo | Comando |
 | --- | --- | --- |

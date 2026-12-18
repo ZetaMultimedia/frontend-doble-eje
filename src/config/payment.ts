@@ -8,12 +8,10 @@ const read = (value: string | undefined) => value?.trim() || undefined;
 export const PAYMENT_METHODS = {
 	CASH: {
 		label: "Efectivo",
-		requiresReceipt: false,
 		allowsReceipt: false,
 	},
 	DIRECT_WIRE: {
 		label: "Transferencia",
-		requiresReceipt: false,
 		allowsReceipt: true,
 	},
 } as const;
