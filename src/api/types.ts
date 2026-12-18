@@ -115,3 +115,51 @@ export interface ManualOrderInput extends NewOrderInput {
 export interface NewOrderInput {
 	items: { product_id: string; quantity: number }[];
 }
+
+export type InquiryType = "GENERAL" | "VISIT";
+export type InquiryStatus = "NEW" | "CONTACTED" | "VISIT_SCHEDULED" | "CLOSED";
+
+export interface Inquiry {
+	_id: string;
+	name: string;
+	email: string;
+	phone?: string;
+	type: InquiryType;
+	preferredDate?: string;
+	preferredTime?: string;
+	scheduledVisitAt?: string;
+	message: string;
+	status: InquiryStatus;
+	notes: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface InquiryListParams {
+	page?: number;
+	limit?: number;
+	status?: InquiryStatus;
+	type?: InquiryType;
+}
+
+export interface InquiryUpdateInput {
+	status?: InquiryStatus;
+	notes?: string;
+	scheduledVisitAt?: string | null;
+}
+
+export interface CreateInquiryInput {
+	name: string;
+	email: string;
+	phone?: string;
+	type: InquiryType;
+	preferredDate?: string;
+	preferredTime?: string;
+	message: string;
+	website?: string;
+}
+
+export interface CreateInquiryResponse {
+	message: string;
+	id: string;
+}

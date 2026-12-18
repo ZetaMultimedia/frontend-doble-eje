@@ -20,6 +20,7 @@ const navigation: AdminNavItem[] = [
 	{ label: "Métricas", to: PATHS.adminMetrics, icon: "↗" },
 	{ label: "Pedidos", to: PATHS.adminOrders, icon: "▤" },
 	{ label: "Promociones", to: PATHS.adminPromotions, icon: "%" },
+	{ label: "Consultas", to: PATHS.adminInquiries, icon: "✉" },
 	{ label: "Usuarios", to: PATHS.adminUsers, icon: "◎", masterOnly: true },
 ];
 

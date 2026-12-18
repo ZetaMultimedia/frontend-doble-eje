@@ -24,6 +24,7 @@ import { AdminLayout } from "@/layouts/AdminLayout";
 import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
 import { AdminModulePage } from "@/pages/admin/AdminModulePage";
 import { AdminMetricsPage } from "@/pages/admin/AdminMetricsPage";
+import { AdminInquiriesPage } from "@/pages/admin/AdminInquiriesPage";
 
 export const router = createBrowserRouter([
 	{
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
 							{ path: PATHS.adminMetrics, element: <AdminMetricsPage /> },
 							{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
 							{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
+							{ path: PATHS.adminInquiries, element: <AdminInquiriesPage /> },
 							{
 								path: PATHS.adminUsers,
 								element: <ProtectedRoute roles={["MASTER_ADMIN"]} />,
