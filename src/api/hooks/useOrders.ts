@@ -67,3 +67,15 @@ export function useCreateManualOrder() {
 			]),
 	});
 }
+
+// The customer's own order: refreshes its detail and the lists.
+export function useUploadReceipt() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ id, file }: { id: string; file: File }) => ordersService.uploadReceipt(id, file),
+		onSuccess: (order) => {
+			queryClient.setQueryData(queryKeys.orders.detail(order._id), order);
+			return queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+		},
+	});
+}

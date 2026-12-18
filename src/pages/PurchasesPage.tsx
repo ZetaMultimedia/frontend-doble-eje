@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Container, Spinner } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMyOrders } from "@/api/hooks/useOrders";
 import { PATHS } from "@/router/paths";
 import { PurchaseDetail } from "./purchases/PurchaseDetail";
@@ -9,7 +9,9 @@ import "./purchases/PurchasesPage.css";
 
 export function PurchasesPage() {
 	const orders = useMyOrders();
-	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+	// ?pedido=<id> opens that order (the checkout links here after a purchase).
+	const [searchParams] = useSearchParams();
+	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(() => searchParams.get("pedido"));
 	const detailRef = useRef<HTMLDivElement | null>(null);
 
 	const activeSelectedId =

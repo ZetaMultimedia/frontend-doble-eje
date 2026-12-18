@@ -1,7 +1,8 @@
 import { Badge, Button, Card, Col, Row } from "react-bootstrap";
 import type { Order } from "@/api/types";
+import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
 import { formatPrice } from "@/utils/format";
-import { PurchaseStatusBadge } from "./PurchaseStatusBadge";
+import { PAYMENT_METHOD_LABEL, paymentMethodOf, paymentStatusOf } from "@/utils/payment";
 import { countOrderItems, formatPurchaseDate, shortOrderId } from "./purchaseUtils";
 
 interface PurchaseListProps {
@@ -47,14 +48,12 @@ export function PurchaseList({ orders, selectedOrderId, onViewDetail }: Purchase
 
 									<Col xs={12} sm={6} md={2}>
 										<p className="purchase-card__metric-label">Estado</p>
-										<PurchaseStatusBadge status={order.status} />
-										{order.cash_payment && (
-											<div className="mt-2">
-												<Badge bg="light" text="dark" className="border">
-													Efectivo
-												</Badge>
-											</div>
-										)}
+										<PaymentStatusBadge status={paymentStatusOf(order)} />
+										<div className="mt-2">
+											<Badge bg="light" text="dark" className="border">
+												{PAYMENT_METHOD_LABEL[paymentMethodOf(order)]}
+											</Badge>
+										</div>
 									</Col>
 
 									<Col xs={12} sm={6} md={2} lg={3} className="text-sm-start text-md-end">
