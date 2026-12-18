@@ -16,4 +16,10 @@ export const ordersService = {
 	list: (signal?: AbortSignal) => apiFetch<Order[]>(ORDERS_URL, { signal }),
 	getById: (id: string, signal?: AbortSignal) =>
 		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}`, { signal }),
+	// 53 - endpoint/payment-receipts (optional for both payment methods).
+	uploadReceipt: (id: string, file: File) => {
+		const form = new FormData();
+		form.append("receipt", file);
+		return apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/receipt`, { method: "POST", body: form });
+	},
 };

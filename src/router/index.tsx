@@ -12,11 +12,9 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { ContactPage } from "@/pages/ContactPage";
 import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
-import {
-	AdminUsersPage,
-	CheckoutPage,
-	PurchasesPage,
-} from "./placeholders";
+import { AdminUsersPage } from "./placeholders";
+import { CheckoutPage } from "@/pages/checkout/CheckoutPage";
+import { PurchasesPage } from "@/pages/PurchasesPage";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
 import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
 import { AdminCouponsPage } from "@/pages/admin/AdminCouponsPage";

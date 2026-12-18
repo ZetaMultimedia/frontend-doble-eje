@@ -1,8 +1,17 @@
 import { Alert, Badge, Button, Card, Col, Row, Spinner, Table } from "react-bootstrap";
 import { useOrder } from "@/api/hooks/useOrders";
 import type { Order, OrderStatus } from "@/api/types";
+import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
+import { ReceiptUpload } from "@/components/payment/ReceiptUpload";
+import { WireInstructions } from "@/components/payment/WireInstructions";
 import { formatPrice } from "@/utils/format";
-import { PurchaseStatusBadge } from "./PurchaseStatusBadge";
+import {
+	canSendReceipt,
+	PAYMENT_METHOD_LABEL,
+	PAYMENT_STATUS_INFO,
+	paymentMethodOf,
+	paymentStatusOf,
+} from "@/utils/payment";
 import { formatPurchaseDate, shortOrderId, statusLabel } from "./purchaseUtils";
 
 interface PurchaseDetailProps {
@@ -73,6 +82,9 @@ export function PurchaseDetail({ orderId, onClose }: PurchaseDetailProps) {
 
 function PurchaseDetailContent({ order }: { order: Order }) {
 	const historyEvents = (order.history ?? []) as HistoryEvent[];
+	const method = paymentMethodOf(order);
+	const paymentStatus = paymentStatusOf(order);
+	const discount = order.discount ?? 0;
 
 	return (
 		<>
@@ -83,21 +95,18 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 				</Col>
 				<Col xs={12} md={6} lg={3}>
 					<p className="purchase-detail__meta-label">Estado del pago</p>
-					<PurchaseStatusBadge status={order.status} />
+					<PaymentStatusBadge status={paymentStatus} />
 				</Col>
 				<Col xs={6} lg={3}>
 					<p className="purchase-detail__meta-label">Total</p>
 					<p className="mb-0 fw-semibold fs-5">{formatPrice(order.total, order.currency)}</p>
+					{discount > 0 && (
+						<p className="small text-success mb-0">Incluye − {formatPrice(discount, order.currency)} de descuento</p>
+					)}
 				</Col>
 				<Col xs={6} lg={3}>
 					<p className="purchase-detail__meta-label">Medio de pago</p>
-					<p className="mb-0">
-						{order.cash_payment
-							? "Efectivo"
-							: order.mercadopago_payment_id
-								? "Mercado Pago"
-								: "No informado"}
-					</p>
+					<p className="mb-0">{PAYMENT_METHOD_LABEL[method]}</p>
 				</Col>
 				<Col xs={12} md={6} lg={3}>
 					<p className="purchase-detail__meta-label">Cupón aplicado</p>
@@ -112,6 +121,33 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 					</div>
 				</Col>
 			</Row>
+
+			<section aria-labelledby={`order-payment-${order._id}`} className="mb-4">
+				<h3 id={`order-payment-${order._id}`} className="h6 mb-3 purchase-detail__section-title">
+					Pago
+				</h3>
+				<p className="mb-2">{PAYMENT_STATUS_INFO[paymentStatus].help}</p>
+				{paymentStatus === "REJECTED" && order.payment_rejection_reason && (
+					<Alert variant="danger" className="py-2">
+						<span className="fw-semibold">Motivo:</span> {order.payment_rejection_reason}
+					</Alert>
+				)}
+				{order.receipt && (
+					<p className="small text-body-secondary">
+						Comprobante enviado el {formatPurchaseDate(order.receipt.uploaded_at)}.
+					</p>
+				)}
+				{canSendReceipt(order) && (
+					<div className="d-grid gap-3">
+						{method === "DIRECT_WIRE" && <WireInstructions amount={order.total} currency={order.currency} />}
+						<ReceiptUpload
+							key={order._id}
+							orderId={order._id}
+							resend={paymentStatus === "REJECTED" || Boolean(order.receipt)}
+						/>
+					</div>
+				)}
+			</section>
 
 			<section aria-labelledby={`order-items-${order._id}`} className="mb-4">
 				<h3 id={`order-items-${order._id}`} className="h6 mb-3 purchase-detail__section-title">

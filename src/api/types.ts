@@ -90,18 +90,56 @@ export interface OrderItem {
 	promo?: string;
 }
 
+// 52 - endpoint/payment: cash first, or a direct transfer. No MercadoPago.
+export type PaymentMethod = "CASH" | "DIRECT_WIRE";
+export type PaymentStatus = "PENDING" | "RECEIPT_SENT" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface PaymentEvent {
+	from?: PaymentStatus;
+	to: PaymentStatus;
+	by: string;
+	at: string;
+	reason?: string;
+}
+
+// Receipt uploaded by the customer (53 - endpoint/payment-receipts).
+export interface PaymentReceipt {
+	url: string;
+	mime_type: string;
+	size: number;
+	uploaded_at: string;
+}
+
+export interface OrderKit {
+	kit_id?: string;
+	name?: string;
+	quantity: number;
+	currency: Currency;
+	total: number;
+	components: OrderItem[];
+}
+
 export interface Order {
 	_id: string;
 	user_id: string | { _id: string; [key: string]: unknown };
 	items: OrderItem[];
+	kits?: OrderKit[];
+	// Before the coupon discount. Orders older than the coupons card don't have them.
+	subtotal?: number;
+	discount?: number;
 	total: number;
 	currency: Currency;
 	coupon?: string;
 	status: OrderStatus;
-	cash_payment: boolean;
+	// Orders older than the payment card don't have them: they count as a
+	// pending cash payment.
+	payment_method?: PaymentMethod;
+	payment_status?: PaymentStatus;
+	payment_rejection_reason?: string;
+	payment_history?: PaymentEvent[];
+	receipt?: PaymentReceipt;
 	source?: "ONLINE" | "MANUAL";
 	customer_name?: string;
-	mercadopago_payment_id?: string;
 	history?: { from?: OrderStatus; to: OrderStatus; by: string; at: string }[];
 	createdAt: string;
 	updatedAt: string;
@@ -112,6 +150,17 @@ export interface ManualOrderInput extends NewOrderInput {
 	customer_email?: string;
 }
 
+export interface OrderLineInput {
+	product_id: string;
+	quantity: number;
+}
+
+// POST /api/orders. Prices, discount and total are always computed by the
+// backend; kits are validated against their compatibility rules there too.
 export interface NewOrderInput {
-	items: { product_id: string; quantity: number }[];
+	items: OrderLineInput[];
+	// Component quantities are per kit; `quantity` is how many kits.
+	kits?: { quantity: number; components: OrderLineInput[] }[];
+	coupon?: string;
+	payment_method?: PaymentMethod;
 }

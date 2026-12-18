@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Alert, Button, Modal, Table } from "react-bootstrap";
 import { useUpdateOrderStatus } from "@/api/hooks/useOrders";
 import type { Order, OrderStatus } from "@/api/types";
+import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
 import { formatPrice } from "@/utils/format";
+import { PAYMENT_METHOD_LABEL, paymentMethodOf, paymentStatusOf } from "@/utils/payment";
 import { customer, date, email, STATUS } from "./orderUtils";
 import { StatusBadge } from "./StatusBadge";
 
@@ -32,8 +34,9 @@ export function OrderDetailModal({ order, onClose }: { order: Order; onClose: ()
 				{update.isError && <Alert variant="danger">{update.error.message}</Alert>}
 				<p><StatusBadge status={order.status} /> {customer(order)} {email(order)}</p>
 				<p className="small text-body-secondary">
-					{order.cash_payment ? "Pago en efectivo. " : ""}
-					ID de pago: {order.mercadopago_payment_id ?? "sin registrar"}. Cupón: {order.coupon ?? "sin cupón"}.
+					{PAYMENT_METHOD_LABEL[paymentMethodOf(order)]} · <PaymentStatusBadge status={paymentStatusOf(order)} /> ·
+					Cupón: {order.coupon ?? "sin cupón"}.
+					{order.payment_rejection_reason && <> Motivo del rechazo: {order.payment_rejection_reason}.</>}
 				</p>
 				<Table size="sm" responsive>
 					<thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead>

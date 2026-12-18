@@ -31,3 +31,9 @@ export function catalogSearchPath(query: string) {
 	const params = new URLSearchParams({ search: query });
 	return `${PATHS.catalog}?${params.toString()}`;
 }
+
+// "Mis compras" with one order open (after the checkout, for example).
+export function purchaseDetailPath(orderId: string) {
+	const params = new URLSearchParams({ pedido: orderId });
+	return `${PATHS.purchases}?${params.toString()}`;
+}

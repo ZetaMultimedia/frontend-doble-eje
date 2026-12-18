@@ -35,14 +35,16 @@ function buildUrl(path: string, query?: RequestOptions["query"]) {
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
 	const { method = "GET", body, query, signal, skipUnauthorizedHandler } = options;
 
+	// Files go as multipart: the browser sets the Content-Type with its boundary.
+	const isForm = body instanceof FormData;
 	let res: Response;
 	try {
 		res = await fetch(buildUrl(path, query), {
 			method,
 			credentials: "include",
 			signal,
-			headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-			body: body === undefined ? undefined : JSON.stringify(body),
+			headers: body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
+			body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
 		});
 	} catch (error) {
 		if (error instanceof DOMException && error.name === "AbortError") throw error;
