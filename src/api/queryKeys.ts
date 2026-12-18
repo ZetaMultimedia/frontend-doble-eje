@@ -1,4 +1,4 @@
-import type { ProductListParams } from "./types";
+import type { InquiryListParams, ProductListParams } from "./types";
 
 // Query key convention: [resource, scope, params]. Invalidating
 // `queryKeys.products.all` refreshes every products query (lists and details).
@@ -21,5 +21,10 @@ export const queryKeys = {
 		mine: ["orders", "mine"] as const,
 		list: ["orders", "list"] as const,
 		detail: (id: string) => ["orders", "detail", id] as const,
+	},
+	inquiries: {
+		all: ["inquiries"] as const,
+		list: (params: InquiryListParams = {}) => ["inquiries", "list", params] as const,
+		detail: (id: string) => ["inquiries", "detail", id] as const,
 	},
 };

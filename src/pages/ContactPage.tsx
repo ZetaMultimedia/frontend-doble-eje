@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Col, Container, Form, Row } from "react-bootstrap";
+import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from "react-bootstrap";
 import { useForm } from "react-hook-form";
+import { ApiError } from "@/api/errors";
+import { inquiriesService } from "@/api/services/inquiries.service";
 import logoDark from "@/assets/brand/logo-dark.svg";
 import logoLight from "@/assets/brand/logo-light.svg";
 import {
@@ -36,8 +38,26 @@ function useCurrentTheme() {
 	return theme;
 }
 
+const CONTACT_FIELD_NAMES = [
+	"website",
+	"name",
+	"email",
+	"phone",
+	"type",
+	"preferredDate",
+	"preferredTime",
+	"message",
+] as const;
+type ContactFieldName = (typeof CONTACT_FIELD_NAMES)[number];
+
+function isContactField(field: string): field is ContactFieldName {
+	return (CONTACT_FIELD_NAMES as readonly string[]).includes(field);
+}
+
 export function ContactPage() {
-	const [submitted, setSubmitted] = useState(false);
+	const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
+	const [submitError, setSubmitError] = useState<string | null>(null);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 	const theme = useCurrentTheme();
 	const logo = theme === "dark" ? logoLight : logoDark;
 
@@ -46,6 +66,7 @@ export function ContactPage() {
 		handleSubmit,
 		watch,
 		reset,
+		setError,
 		formState: { errors },
 	} = useForm<ContactFormInput, unknown, ContactFormValues>({
 		resolver: zodResolver(contactFormSchema),
@@ -56,9 +77,44 @@ export function ContactPage() {
 	const selectedType = watch("type");
 	const isVisit = selectedType === "VISIT";
 
-	const onSubmit = handleSubmit(() => {
-		setSubmitted(true);
-		reset(contactFormDefaultValues);
+	const onSubmit = handleSubmit(async (values) => {
+		setSubmittedMessage(null);
+		setSubmitError(null);
+		setIsSubmitting(true);
+
+		try {
+			const response = await inquiriesService.create({
+				name: values.name.trim(),
+				email: values.email.trim(),
+				phone: values.phone?.trim() || undefined,
+				type: values.type,
+				preferredDate: values.preferredDate?.trim() || undefined,
+				preferredTime: values.preferredTime?.trim() || undefined,
+				message: values.message.trim(),
+				website: values.website?.trim() || undefined,
+			});
+			setSubmittedMessage(response.message);
+			reset(contactFormDefaultValues);
+		} catch (error) {
+			if (error instanceof ApiError) {
+				let mappedFieldError = false;
+				for (const [field, message] of Object.entries(error.fieldErrors)) {
+					if (isContactField(field)) {
+						setError(field, { type: "server", message });
+						mappedFieldError = true;
+					}
+				}
+				if (error.status === 400 && !mappedFieldError) {
+					setSubmitError(error.message);
+				} else if (error.status !== 400) {
+					setSubmitError(error.message);
+				}
+			} else {
+				setSubmitError("No pudimos enviar la consulta. Probá de nuevo.");
+			}
+		} finally {
+			setIsSubmitting(false);
+		}
 	});
 
 	return (
@@ -103,15 +159,24 @@ export function ContactPage() {
 										Completá el formulario y nos pondremos en contacto con vos.
 									</p>
 
-									{submitted && (
+									{submittedMessage && (
 										<Alert
 											variant="success"
 											role="status"
 											dismissible
-											onClose={() => setSubmitted(false)}
+											onClose={() => setSubmittedMessage(null)}
 										>
-											Tu consulta fue validada correctamente. El envío se habilitará
-											en una próxima etapa.
+											{submittedMessage}
+										</Alert>
+									)}
+									{submitError && (
+										<Alert
+											variant="danger"
+											role="alert"
+											dismissible
+											onClose={() => setSubmitError(null)}
+										>
+											{submitError}
 										</Alert>
 									)}
 
@@ -252,8 +317,15 @@ export function ContactPage() {
 											</Col>
 										</Row>
 
-										<Button type="submit" variant="primary" size="lg" className="w-100 mt-4">
-											Enviar consulta
+										<Button type="submit" variant="primary" size="lg" className="w-100 mt-4" disabled={isSubmitting}>
+											{isSubmitting ? (
+												<>
+													<Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
+													Enviando...
+												</>
+											) : (
+												"Enviar consulta"
+											)}
 										</Button>
 									</Form>
 								</Card.Body>
