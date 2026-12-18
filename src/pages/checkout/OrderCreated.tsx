@@ -1,6 +1,7 @@
 import { Card, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import type { Order } from "@/api/types";
+import { PAYMENT_METHODS } from "@/config/payment";
 import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
 import { ReceiptUpload } from "@/components/payment/ReceiptUpload";
 import { WireInstructions } from "@/components/payment/WireInstructions";
@@ -69,12 +70,9 @@ export function OrderCreated({ order }: { order: Order }) {
 					{method === "DIRECT_WIRE" ? (
 						<WireInstructions amount={order.total} currency={order.currency} />
 					) : (
-						<p className="mb-0">
-							Pagás en efectivo al recibir o retirar el pedido. Te contactamos para coordinar. Si ya pagaste,
-							podés subir una foto del comprobante.
-						</p>
+						<p className="mb-0">Pagás en efectivo al recibir o retirar el pedido. Te contactamos para coordinar.</p>
 					)}
-					<ReceiptUpload orderId={order._id} />
+					{PAYMENT_METHODS[method].allowsReceipt && <ReceiptUpload orderId={order._id} />}
 				</Card.Body>
 			</Card>
 

@@ -2,6 +2,25 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Configuración y despliegue
+
+Copiar `.env.example` a `.env` para development, a `.env.staging` para staging y a `.env.production` para production. Vite incluye en el bundle solo las variables públicas, así que no van ahí secretos ni credenciales de Cloudinary.
+
+| Entorno | Archivo | Comando |
+| --- | --- | --- |
+| development | `.env` | `pnpm run dev` |
+| staging | `.env.staging` | `pnpm run build -- --mode staging` |
+| production | `.env.production` | `pnpm run build -- --mode production` |
+
+Para servir un build localmente: `pnpm run preview`.
+
+Variables usadas:
+
+- `VITE_API_URL`: URL base de la API.
+- `VITE_PAYMENT_ALIAS`, `VITE_PAYMENT_CBU`, `VITE_PAYMENT_HOLDER`, `VITE_PAYMENT_BANK`: datos públicos de DIRECT_WIRE. Si faltan alias y CBU, el checkout avisa que los datos se envían por mensaje.
+
+Los ejemplos por entorno están en `.env.example`. CASH muestra sus instrucciones sin comprobante; DIRECT_WIRE ofrece el comprobante como opcional.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
