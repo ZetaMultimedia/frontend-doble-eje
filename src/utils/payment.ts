@@ -1,9 +1,9 @@
 import type { Order, PaymentMethod, PaymentStatus } from "@/api/types";
-import { RECEIPT_MAX_MB, RECEIPT_TYPES } from "@/config/payment";
+import { PAYMENT_METHODS, RECEIPT_MAX_MB, RECEIPT_TYPES } from "@/config/payment";
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
-	CASH: "Efectivo",
-	DIRECT_WIRE: "Transferencia",
+	CASH: PAYMENT_METHODS.CASH.label,
+	DIRECT_WIRE: PAYMENT_METHODS.DIRECT_WIRE.label,
 };
 
 // Texts for the customer. Admin screens can reuse the labels.

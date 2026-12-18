@@ -5,6 +5,17 @@ const env = import.meta.env;
 
 const read = (value: string | undefined) => value?.trim() || undefined;
 
+export const PAYMENT_METHODS = {
+	CASH: {
+		label: "Efectivo",
+		requiresReceipt: false,
+	},
+	DIRECT_WIRE: {
+		label: "Transferencia",
+		requiresReceipt: false,
+	},
+} as const;
+
 export const WIRE_TRANSFER = {
 	alias: read(env.VITE_PAYMENT_ALIAS),
 	cbu: read(env.VITE_PAYMENT_CBU),
