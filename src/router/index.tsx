@@ -23,6 +23,7 @@ import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
 import { AdminModulePage } from "@/pages/admin/AdminModulePage";
 import { AdminMetricsPage } from "@/pages/admin/AdminMetricsPage";
 import { AdminInquiriesPage } from "@/pages/admin/AdminInquiriesPage";
+import { KitBuilderPage } from "@/pages/KitBuilderPage";
 
 export const router = createBrowserRouter([
 	{
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
 			// Public
 			{ path: PATHS.home, element: <HomePage /> },
 			{ path: PATHS.catalog, element: <CatalogPage /> },
+			{ path: PATHS.kit, element: <KitBuilderPage /> },
 			{ path: PATHS.productDetail, element: <ProductDetailPage /> },
 			{ path: PATHS.about, element: <AboutPage /> },
 			{ path: PATHS.contact, element: <ContactPage /> },

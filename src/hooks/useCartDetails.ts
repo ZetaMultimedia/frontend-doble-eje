@@ -2,6 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
 import { queryKeys } from "@/api/queryKeys";
 import { productsService } from "@/api/services/products.service";
+import { kitsService, type KitValidationResult } from "@/api/services/kits.service";
 import type { Currency, Product } from "@/api/types";
 import { useCartStore, type CartKitLine, type CartLine, type CartProductLine } from "@/store/cart.store";
 
@@ -11,6 +12,7 @@ export type CartIssue =
 	| { kind: "out-of-stock" } // blocking
 	| { kind: "not-enough-stock"; available: number } // blocking
 	| { kind: "mixed-currency" } // blocking: a kit with ARS and USD components
+	| { kind: "invalid-kit"; message?: string } // blocking: rules changed or composition invalid
 	| { kind: "price-changed"; from: number; to: number; currency: Currency }; // warning only
 
 export interface CartComponentDetail {
@@ -40,7 +42,7 @@ export interface CartTotals {
 	total: number;
 }
 
-const BLOCKING: CartIssue["kind"][] = ["unavailable", "out-of-stock", "not-enough-stock", "mixed-currency"];
+const BLOCKING: CartIssue["kind"][] = ["unavailable", "out-of-stock", "not-enough-stock", "mixed-currency", "invalid-kit"];
 
 export const isBlocking = (issue: CartIssue) => BLOCKING.includes(issue.kind);
 
@@ -66,6 +68,39 @@ export function useCartDetails() {
 			retry: (failureCount: number, error: unknown) =>
 				!isGone(error) && !(error instanceof ApiError && error.status < 500) && failureCount < 2,
 		})),
+	});
+
+	const kitLines = lines.filter((line): line is CartKitLine => line.type === "kit");
+	const kitValidations = useQueries({
+		queries: kitLines.map((line) => ({
+			queryKey: queryKeys.kits.validation(
+				line.components.map((part) => ({ productId: part.productId, quantity: part.quantity })),
+				line.quantity,
+			),
+			queryFn: () =>
+				kitsService.validate({
+					quantity: line.quantity,
+					components: line.components.map((part) => ({
+						product_id: part.productId,
+						quantity: part.quantity,
+					})),
+				}),
+			retry: false,
+		})),
+	});
+
+	const validationByLineId = new Map<string, KitValidationResult | null>();
+	kitLines.forEach((line, index) => {
+		const result = kitValidations[index];
+		if (result?.isError) {
+			validationByLineId.set(line.id, { valid: false, message: "No pudimos verificar las reglas actuales del kit." });
+			failed = true;
+		} else if (result?.isPending) {
+			isLoading = true;
+			validationByLineId.set(line.id, null);
+		} else {
+			validationByLineId.set(line.id, result?.data ?? null);
+		}
 	});
 
 	const byId = new Map<string, Product | null>();
@@ -101,7 +136,9 @@ export function useCartDetails() {
 	};
 
 	const details: CartLineDetail[] = lines.map((line) =>
-		line.type === "product" ? productDetail(line, byId, stockIssue) : kitDetail(line, byId, stockIssue),
+		line.type === "product"
+			? productDetail(line, byId, stockIssue)
+			: kitDetail(line, byId, stockIssue, validationByLineId.get(line.id)),
 	);
 
 	const totals = new Map<Currency, CartTotals>();
@@ -172,6 +209,7 @@ function kitDetail(
 	line: CartKitLine,
 	byId: Map<string, Product | null>,
 	stockIssue: (product: Product) => CartIssue | null,
+	validation?: KitValidationResult | null,
 ): CartLineDetail {
 	const components = line.components.map((part) => ({
 		...part,
@@ -194,6 +232,18 @@ function kitDetail(
 	if (currencies.size !== 1) {
 		detail.issues.push({ kind: "mixed-currency" });
 		return detail;
+	}
+
+	if (validation && (validation.valid === false || validation.invalid === true)) {
+		detail.issues.push({
+			kind: "invalid-kit",
+			message: validation.message ?? validation.reason,
+		});
+	} else {
+		const currentRevision = validation?.ruleRevision ?? validation?.rule_revision;
+		if (line.ruleRevision && currentRevision && line.ruleRevision !== currentRevision) {
+			detail.issues.push({ kind: "invalid-kit", message: "Las reglas del kit cambiaron." });
+		}
 	}
 
 	detail.currency = [...currencies][0];

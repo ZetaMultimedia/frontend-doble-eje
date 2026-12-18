@@ -32,6 +32,7 @@ export function BottomBar({
   const navItems = [
     { label: "INICIO", to: hrefs.home },
     { label: "CATÁLOGO", to: hrefs.catalog },
+    { label: "ARMAR KIT", to: hrefs.kit },
     { label: "NOSOTROS", to: hrefs.about },
     { label: "CONTACTO", to: hrefs.contact },
   ] as const;

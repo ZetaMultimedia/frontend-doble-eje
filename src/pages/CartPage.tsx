@@ -211,6 +211,9 @@ function CartLineCard({ detail }: { detail: CartLineDetail }) {
 								{components.map((part) => (
 									<li key={part.productId}>
 										{part.quantity} × {part.product?.name ?? "Producto no disponible"}
+										{part.product?.category_id && typeof part.product.category_id === "object" && (
+											<span> · {part.product.category_id.name}</span>
+										)}
 									</li>
 								))}
 							</ul>
@@ -310,6 +313,10 @@ function IssueAlert({
 			break;
 		case "mixed-currency":
 			text = "Este kit mezcla productos en pesos y en dólares. Armalo de nuevo.";
+			action = { label: "Quitar", onClick: onRemove };
+			break;
+		case "invalid-kit":
+			text = issue.message ?? "Las reglas o la compatibilidad del kit cambiaron. Revisalo y armalo nuevamente.";
 			action = { label: "Quitar", onClick: onRemove };
 			break;
 		case "price-changed":

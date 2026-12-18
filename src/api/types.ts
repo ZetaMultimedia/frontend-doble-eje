@@ -25,6 +25,7 @@ export interface Category {
 	name: string;
 	description: string;
 	isActive: boolean;
+	parent_id?: string | null;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -88,6 +89,8 @@ export interface OrderItem {
 	quantity: number;
 	subtotal: number;
 	promo?: string;
+	category_name?: string;
+	subcategory_name?: string;
 }
 
 // 52 - endpoint/payment: cash first, or a direct transfer. No MercadoPago.
