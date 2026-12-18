@@ -56,13 +56,14 @@ function InquiryEditor({
 
 	const handleSave = async () => {
 		setSaved(false);
-		const changes: { status?: InquiryStatus; notes?: string; scheduledVisitAt?: string } = {};
+		const changes: { status?: InquiryStatus; notes?: string; scheduledVisitAt?: string | null } = {};
 		if (status !== inquiry.status) changes.status = status;
 		if (notes !== (inquiry.notes ?? "")) changes.notes = notes;
 		const originalScheduled = toDateTimeLocal(inquiry.scheduledVisitAt);
 		if (scheduledVisitAt !== originalScheduled) {
 			const iso = toIsoString(scheduledVisitAt);
 			if (iso) changes.scheduledVisitAt = iso;
+			else if (!scheduledVisitAt && originalScheduled) changes.scheduledVisitAt = null;
 		}
 		if (Object.keys(changes).length === 0) {
 			setSaved(true);
@@ -70,6 +71,17 @@ function InquiryEditor({
 		}
 		try {
 			await update.mutateAsync({ id: inquiry._id, changes });
+			setSaved(true);
+		} catch {
+			setSaved(false);
+		}
+	};
+
+	const handleCancelVisit = async () => {
+		setSaved(false);
+		try {
+			await update.mutateAsync({ id: inquiry._id, changes: { scheduledVisitAt: null } });
+			setScheduledVisitAt("");
 			setSaved(true);
 		} catch {
 			setSaved(false);
@@ -116,11 +128,20 @@ function InquiryEditor({
 					<Col md={6}>
 						<Form.Group controlId="inquiry-scheduled-visit">
 							<Form.Label>Visita programada</Form.Label>
-							<Form.Control
-								type="datetime-local"
-								value={scheduledVisitAt}
-								onChange={(e) => { setScheduledVisitAt(e.target.value); setSaved(false); }}
-							/>
+							<div className="d-flex gap-2">
+								<Form.Control
+									type="datetime-local"
+									value={scheduledVisitAt}
+									onChange={(e) => { setScheduledVisitAt(e.target.value); setSaved(false); }}
+								/>
+								<Button
+									variant="outline-danger"
+									onClick={() => void handleCancelVisit()}
+									disabled={update.isPending || (!scheduledVisitAt && !inquiry.scheduledVisitAt)}
+								>
+									Cancelar visita
+								</Button>
+							</div>
 						</Form.Group>
 					</Col>
 					<Col xs={12}>
