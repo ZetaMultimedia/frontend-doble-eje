@@ -22,6 +22,11 @@ export const queryKeys = {
 		list: ["orders", "list"] as const,
 		detail: (id: string) => ["orders", "detail", id] as const,
 	},
+	kits: {
+		compatibility: (productId: string) => ["kits", "compatibility", productId] as const,
+		validation: (components: { productId: string; quantity: number }[], quantity: number) =>
+			["kits", "validation", quantity, components] as const,
+	},
 	inquiries: {
 		all: ["inquiries"] as const,
 		list: (params: InquiryListParams = {}) => ["inquiries", "list", params] as const,

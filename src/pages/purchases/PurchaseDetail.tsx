@@ -178,6 +178,39 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 				</Table>
 			</section>
 
+			{order.kits && order.kits.length > 0 && (
+				<section aria-labelledby={`order-kits-${order._id}`} className="mb-4">
+					<h3 id={`order-kits-${order._id}`} className="h6 mb-3 purchase-detail__section-title">
+						Kits personalizados
+					</h3>
+					<div className="d-grid gap-3">
+						{order.kits.map((kit, kitIndex) => (
+							<Card key={kit.kit_id ?? `${kit.name ?? "kit"}-${kitIndex}`} className="border">
+								<Card.Body>
+									<div className="d-flex justify-content-between gap-3 mb-2">
+										<div>
+											<Badge bg="secondary" className="mb-2">Kit</Badge>
+											<h4 className="h6 mb-0">{kit.name ?? "Kit personalizado"} · {kit.quantity} unidad(es)</h4>
+										</div>
+										<strong>{formatPrice(kit.total, kit.currency)}</strong>
+									</div>
+									<ul className="small text-body-secondary mb-0 ps-3">
+										{kit.components.map((component, componentIndex) => (
+											<li key={`${component.product_id}-${componentIndex}`}>
+												{component.quantity} × {component.name}
+												{(component.subcategory_name || component.category_name) && (
+													<span> · {component.subcategory_name ?? component.category_name}</span>
+												)}
+											</li>
+										))}
+									</ul>
+								</Card.Body>
+							</Card>
+						))}
+					</div>
+				</section>
+			)}
+
 			<section aria-labelledby={`order-history-${order._id}`}>
 				<h3 id={`order-history-${order._id}`} className="h6 mb-3 purchase-detail__section-title">
 					Historial del pedido

@@ -11,6 +11,7 @@ import "./AppNavbar.css";
 const NAV_HREFS = {
   home: PATHS.home,
   catalog: PATHS.catalog,
+  kit: PATHS.kit,
   about: PATHS.about,
   contact: PATHS.contact,
   customerService: PATHS.contact,
