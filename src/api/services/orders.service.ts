@@ -1,6 +1,12 @@
 import { apiFetch, apiFetchBlob } from "../client";
 import { ORDERS_URL } from "../config";
-import type { ManualOrderInput, NewOrderInput, Order, OrderStatus } from "../types";
+import type {
+	ManualOrderInput,
+	NewOrderInput,
+	Order,
+	OrderStatus,
+	PaymentReviewInput,
+} from "../types";
 
 export const ordersService = {
 	create: (input: NewOrderInput) => apiFetch<Order>(ORDERS_URL, { method: "POST", body: input }),
@@ -10,6 +16,11 @@ export const ordersService = {
 		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/status`, {
 			method: "PATCH",
 			body: { status },
+		}),
+	updatePayment: (id: string, input: PaymentReviewInput) =>
+		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/payment`, {
+			method: "PATCH",
+			body: input,
 		}),
 	listMine: (signal?: AbortSignal) => apiFetch<Order[]>(`${ORDERS_URL}/me`, { signal }),
 	// Admin / Master Admin only.

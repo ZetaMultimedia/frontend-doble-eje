@@ -135,6 +135,16 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 						<span className="fw-semibold">Motivo:</span> {order.payment_rejection_reason}
 					</Alert>
 				)}
+				{order.payment_history && order.payment_history.length > 0 && (
+					<ul className="small text-body-secondary mb-3 ps-3">
+						{order.payment_history.map((event, index) => (
+							<li key={`${event.at}-${index}`}>
+								{formatPurchaseDate(event.at)}
+								{event.reason ? ` · ${event.reason}` : ""}
+							</li>
+						))}
+					</ul>
+				)}
 				{order.receipt && (
 					<div className="mb-3">
 						<p className="small text-body-secondary mb-2">
