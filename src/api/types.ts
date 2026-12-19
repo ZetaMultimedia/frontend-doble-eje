@@ -169,7 +169,13 @@ export interface PaymentEvent {
 	from?: PaymentStatus;
 	to: PaymentStatus;
 	by: string;
+	reviewerName?: string;
 	at: string;
+	reason?: string;
+}
+
+export interface PaymentReviewInput {
+	paymentStatus: "IN_REVIEW" | "APPROVED" | "REJECTED";
 	reason?: string;
 }
 

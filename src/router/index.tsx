@@ -23,6 +23,7 @@ import { AdminMetricsPage } from "@/pages/admin/AdminMetricsPage";
 import { AdminInquiriesPage } from "@/pages/admin/AdminInquiriesPage";
 import { AdminDistributionsPage } from "@/pages/admin/AdminDistributionsPage";
 import { AdminUsersPage } from "@/pages/admin/AdminUsersPage";
+import { AdminPaymentsPage } from "@/pages/admin/AdminPaymentsPage";
 import { KitBuilderPage } from "@/pages/KitBuilderPage";
 
 export const router = createBrowserRouter([
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
 							},
 							{ path: PATHS.adminMetrics, element: <AdminMetricsPage /> },
 							{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
+							{ path: PATHS.adminPayments, element: <AdminPaymentsPage /> },
 							{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
 							{ path: PATHS.adminInquiries, element: <AdminInquiriesPage /> },
 							{
