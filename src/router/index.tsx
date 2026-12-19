@@ -20,9 +20,9 @@ import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
 import { AdminCouponsPage } from "@/pages/admin/AdminCouponsPage";
 import { AdminLayout } from "@/layouts/AdminLayout";
 import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
-import { AdminModulePage } from "@/pages/admin/AdminModulePage";
 import { AdminMetricsPage } from "@/pages/admin/AdminMetricsPage";
 import { AdminInquiriesPage } from "@/pages/admin/AdminInquiriesPage";
+import { AdminDistributionsPage } from "@/pages/admin/AdminDistributionsPage";
 import { KitBuilderPage } from "@/pages/KitBuilderPage";
 
 export const router = createBrowserRouter([
@@ -68,7 +68,7 @@ export const router = createBrowserRouter([
 							{ path: PATHS.adminCatalog, element: <AdminCatalogPage /> },
 							{
 								path: PATHS.adminDistributions,
-								element: <AdminModulePage section="distributions" />,
+								element: <AdminDistributionsPage />,
 							},
 							{ path: PATHS.adminMetrics, element: <AdminMetricsPage /> },
 							{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
