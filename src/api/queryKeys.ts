@@ -21,6 +21,7 @@ export const queryKeys = {
 		mine: ["orders", "mine"] as const,
 		list: ["orders", "list"] as const,
 		detail: (id: string) => ["orders", "detail", id] as const,
+		receipt: (id: string) => ["orders", "receipt", id] as const,
 	},
 	kits: {
 		compatibility: (productId: string) => ["kits", "compatibility", productId] as const,
