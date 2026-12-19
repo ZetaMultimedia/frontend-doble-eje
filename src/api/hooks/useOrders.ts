@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../queryKeys";
 import { ordersService } from "../services/orders.service";
@@ -78,4 +79,42 @@ export function useUploadReceipt() {
 			return queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
 		},
 	});
+}
+// Retirar el comprobante puede pasar el pago de "comprobante enviado" a pendiente,
+// así que el pedido se refresca igual que después de una subida.
+export function useDeleteReceipt() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) => ordersService.deleteReceipt(id),
+		onSuccess: (order) => {
+			queryClient.setQueryData(queryKeys.orders.detail(order._id), order);
+			return queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+		},
+	});
+}
+
+// El archivo del comprobante como URL temporal del navegador. Es un documento de pago,
+// así que no se guarda en la caché al cerrar el visor y la URL se libera.
+export function useReceiptFile(id: string | undefined) {
+	const query = useQuery({
+		queryKey: queryKeys.orders.receipt(id ?? ""),
+		queryFn: async ({ signal }) => {
+			const blob = await ordersService.getReceiptFile(id!, signal);
+			return { url: URL.createObjectURL(blob), mime: blob.type };
+		},
+		enabled: Boolean(id),
+		staleTime: Infinity,
+		gcTime: 0,
+		retry: false,
+		refetchOnWindowFocus: false,
+	});
+
+	const url = query.data?.url;
+	useEffect(
+		() => () => {
+			if (url) URL.revokeObjectURL(url);
+		},
+		[url],
+	);
+	return query;
 }

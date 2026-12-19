@@ -31,5 +31,6 @@ export const queryKeys = {
 		all: ["inquiries"] as const,
 		list: (params: InquiryListParams = {}) => ["inquiries", "list", params] as const,
 		detail: (id: string) => ["inquiries", "detail", id] as const,
+		receipt: (id: string) => ["orders", "receipt", id] as const,
 	},
 };
