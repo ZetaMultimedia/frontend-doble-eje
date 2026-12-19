@@ -68,6 +68,30 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 
 	return data as T;
 }
+// Los archivos que solo puede abrir la sesión (comprobantes de pago) llegan como
+// binario, no como JSON. Los errores siguen llegando como JSON, así que se vuelven el mismo ApiError.
+export async function apiFetchBlob(path: string, options: { signal?: AbortSignal } = {}): Promise<Blob> {
+	let res: Response;
+	try {
+		res = await fetch(buildUrl(path), { credentials: "include", signal: options.signal });
+	} catch (error) {
+		if (error instanceof DOMException && error.name === "AbortError") throw error;
+		throw new ApiError(0, defaultMessage(0));
+	}
+
+	if (!res.ok) {
+		if (res.status === 401) onUnauthorized?.();
+		const data: unknown = await res.json().catch(() => undefined);
+		const serverMessage = (data as { message?: unknown })?.message;
+		throw new ApiError(
+			res.status,
+			typeof serverMessage === "string" ? serverMessage : defaultMessage(res.status),
+			parseFieldErrors(data),
+			data,
+		);
+	}
+	return await res.blob();
+}
 
 // Categories answer { message, data }; this unwraps it.
 export async function apiFetchData<T>(path: string, options?: RequestOptions): Promise<T> {

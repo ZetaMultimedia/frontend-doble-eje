@@ -9,10 +9,6 @@ function uploadErrorMessage(error: unknown) {
 	if (!(error instanceof ApiError) || error.isNetworkError) {
 		return "No pudimos subir el comprobante. Revisá tu conexión y probá de nuevo.";
 	}
-	if (error.status === 404) {
-		// The upload endpoint arrives with 53 - endpoint/payment-receipts.
-		return "Todavía no podemos recibir comprobantes desde la web. Guardalo y subilo más tarde desde Mis compras.";
-	}
 	if (error.status === 413) return `El archivo supera los ${RECEIPT_MAX_MB} MB.`;
 	return error.message;
 }

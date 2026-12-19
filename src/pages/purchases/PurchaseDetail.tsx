@@ -3,10 +3,12 @@ import { useOrder } from "@/api/hooks/useOrders";
 import type { Order, OrderStatus } from "@/api/types";
 import { PAYMENT_METHODS } from "@/config/payment";
 import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
+import { ReceiptActions } from "@/components/payment/ReceiptActions";
 import { ReceiptUpload } from "@/components/payment/ReceiptUpload";
 import { WireInstructions } from "@/components/payment/WireInstructions";
 import { formatPrice } from "@/utils/format";
 import {
+	canRemoveReceipt,
 	canSendReceipt,
 	PAYMENT_METHOD_LABEL,
 	PAYMENT_STATUS_INFO,
@@ -134,10 +136,14 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 					</Alert>
 				)}
 				{order.receipt && (
-					<p className="small text-body-secondary">
-						Comprobante enviado el {formatPurchaseDate(order.receipt.uploaded_at)}.
-					</p>
-				)}
+					<div className="mb-3">
+						<p className="small text-body-secondary mb-2">
+							Comprobante enviado el {formatPurchaseDate(order.receipt.uploaded_at)}.
+						</p>
+						<ReceiptActions order={order} canRemove={canRemoveReceipt(order)} />
+					</div>
+ 				)}
+			
 				{canSendReceipt(order) && (
 					<div className="d-grid gap-3">
 						{method === "DIRECT_WIRE" && <WireInstructions amount={order.total} currency={order.currency} />}

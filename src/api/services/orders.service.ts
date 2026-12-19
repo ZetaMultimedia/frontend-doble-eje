@@ -1,4 +1,4 @@
-import { apiFetch } from "../client";
+import { apiFetch, apiFetchBlob } from "../client";
 import { ORDERS_URL } from "../config";
 import type { ManualOrderInput, NewOrderInput, Order, OrderStatus } from "../types";
 
@@ -22,4 +22,12 @@ export const ordersService = {
 		form.append("receipt", file);
 		return apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/receipt`, { method: "POST", body: form });
 	},
-};
+
+// El archivo solo se sirve a través del backend, al dueño, al Master Admin y a los
+	// usuarios que el backend lista como visores.
+	getReceiptFile: (id: string, signal?: AbortSignal) =>
+	apiFetchBlob(`${ORDERS_URL}/${encodeURIComponent(id)}/receipt`, { signal }),
+	// Responde con el pedido actualizado: el pago puede volver a PENDING.
+	deleteReceipt: (id: string) =>
+	apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/receipt`, { method: "DELETE" }),
+ };

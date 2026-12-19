@@ -3,8 +3,10 @@ import { Alert, Button, Modal, Table } from "react-bootstrap";
 import { useUpdateOrderStatus } from "@/api/hooks/useOrders";
 import type { Order, OrderStatus } from "@/api/types";
 import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
+import { ReceiptActions } from "@/components/payment/ReceiptActions";
+import { useAuthStore } from "@/store/auth.store";
 import { formatPrice } from "@/utils/format";
-import { PAYMENT_METHOD_LABEL, paymentMethodOf, paymentStatusOf } from "@/utils/payment";
+import { canRemoveReceipt, PAYMENT_METHOD_LABEL, paymentMethodOf, paymentStatusOf } from "@/utils/payment";
 import { customer, date, email, STATUS } from "./orderUtils";
 import { StatusBadge } from "./StatusBadge";
 
@@ -22,6 +24,7 @@ const ACTION: Record<OrderStatus, string> = {
 
 export function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => void }) {
 	const update = useUpdateOrderStatus();
+	const isMasterAdmin = useAuthStore((state) => state.user?.role === "MASTER_ADMIN");
 	const [confirmCancel, setConfirmCancel] = useState(false);
 	const change = (status: OrderStatus) => {
 		if (status === "CANCELLED" && !confirmCancel) return setConfirmCancel(true);
@@ -38,6 +41,11 @@ export function OrderDetailModal({ order, onClose }: { order: Order; onClose: ()
 					Cupón: {order.coupon ?? "sin cupón"}.
 					{order.payment_rejection_reason && <> Motivo del rechazo: {order.payment_rejection_reason}.</>}
 				</p>
+				{order.receipt && (
+					<div className="mb-3">
+						<ReceiptActions order={order} canRemove={canRemoveReceipt(order, isMasterAdmin)} />
+					</div>
+				)}
 				<Table size="sm" responsive>
 					<thead><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead>
 					<tbody>
