@@ -144,6 +144,7 @@ export interface PaymentEvent {
 	from?: PaymentStatus;
 	to: PaymentStatus;
 	by: string;
+	reviewerName?: string;
 	at: string;
 	reason?: string;
 }
@@ -154,6 +155,11 @@ export interface PaymentReceipt {
 	mime_type: string;
 	size: number;
 	uploaded_at: string;
+}
+
+export interface PaymentReviewInput {
+	paymentStatus: "IN_REVIEW" | "APPROVED" | "REJECTED";
+	reason?: string;
 }
 
 export interface OrderKit {

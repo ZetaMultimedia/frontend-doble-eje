@@ -17,6 +17,7 @@ export const PATHS = {
 	adminDistributions: "/admin/distribuciones",
 	adminMetrics: "/admin/metricas",
 	adminOrders: "/admin/pedidos",
+	adminPayments: "/admin/pagos",
 	adminPromotions: "/admin/promociones",
 	adminInquiries: "/admin/consultas",
 	adminUsers: "/admin/users",

@@ -35,13 +35,20 @@ const shortcuts = [
 	},
 	{
 		number: "05",
+		title: "Pagos",
+		description: "Revisá comprobantes y confirmá cobros.",
+		to: PATHS.adminPayments,
+		icon: "$",
+	},
+	{
+		number: "06",
 		title: "Promociones",
 		description: "Administrá cupones y campañas activas.",
 		to: PATHS.adminPromotions,
 		icon: "%",
 	},
 	{
-		number: "06",
+		number: "07",
 		title: "Consultas",
 		description: "Revisá mensajes y solicitudes de contacto.",
 		to: PATHS.adminInquiries,
@@ -105,7 +112,7 @@ export function AdminDashboardPage() {
 								<Card className="admin-shortcut__card admin-shortcut__card--master h-100">
 									<Card.Body>
 										<div className="admin-shortcut__top">
-											<span className="admin-shortcut__number">07</span>
+											<span className="admin-shortcut__number">08</span>
 											<span className="admin-shortcut__icon" aria-hidden="true">◎</span>
 										</div>
 										<div className="admin-shortcut__bottom">

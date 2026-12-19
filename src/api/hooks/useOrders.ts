@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../queryKeys";
 import { ordersService } from "../services/orders.service";
-import type { ManualOrderInput, NewOrderInput, OrderStatus } from "../types";
+import type { ManualOrderInput, NewOrderInput, OrderStatus, PaymentReviewInput } from "../types";
 export function useMyOrders() {
 	return useQuery({
 		queryKey: queryKeys.orders.mine,
@@ -54,6 +54,21 @@ export function useUpdateOrderStatus() {
 				queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
 				queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
 			]),
+	});
+}
+
+export function useUpdatePaymentStatus() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ id, input }: { id: string; input: PaymentReviewInput }) =>
+			ordersService.updatePayment(id, input),
+		onSuccess: (order) => {
+			queryClient.setQueryData(queryKeys.orders.detail(order._id), order);
+			return Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+			]);
+		},
 	});
 }
 
