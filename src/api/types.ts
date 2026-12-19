@@ -82,6 +82,50 @@ export interface CategoryInput {
 
 export type OrderStatus = "PENDING" | "PAID" | "CANCELLED";
 
+export type DeliveryStatus = "IN_PREPARATION" | "SCHEDULED" | "IN_DISTRIBUTION" | "DELIVERED";
+
+export interface DeliveryAddress {
+	street?: string;
+	number?: string;
+	apartment?: string;
+	neighborhood?: string;
+	city?: string;
+	postalCode?: string;
+	reference?: string;
+	latitude?: number;
+	longitude?: number;
+}
+
+export interface DeliveryInfo {
+	status: DeliveryStatus;
+	zone_id?: string | null;
+	deliveryDay?: number;
+	preparationAt?: string;
+	scheduledAt?: string;
+	deliveredAt?: string;
+}
+
+export interface Zone {
+	_id: string;
+	name: string;
+	description?: string;
+	neighborhoods: string[];
+	postalCodes: string[];
+	deliveryDays: number[];
+	active: boolean;
+	createdAt?: string;
+	updatedAt?: string;
+}
+
+export interface ZoneInput {
+	name: string;
+	description?: string;
+	neighborhoods: string[];
+	postalCodes: string[];
+	deliveryDays: number[];
+	active: boolean;
+}
+
 export interface OrderItem {
 	product_id: string;
 	name: string;
@@ -142,6 +186,11 @@ export interface Order {
 	receipt?: PaymentReceipt;
 	source?: "ONLINE" | "MANUAL";
 	customer_name?: string;
+	deliveryAddress?: DeliveryAddress;
+	address?: DeliveryAddress;
+	zone_id?: string | { _id: string; name?: string };
+	delivery?: DeliveryInfo;
+	shipping?: DeliveryInfo;
 	history?: { from?: OrderStatus; to: OrderStatus; by: string; at: string }[];
 	createdAt: string;
 	updatedAt: string;

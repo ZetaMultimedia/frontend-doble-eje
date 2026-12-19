@@ -34,4 +34,12 @@ export const queryKeys = {
 		detail: (id: string) => ["inquiries", "detail", id] as const,
 		receipt: (id: string) => ["orders", "receipt", id] as const,
 	},
+	zones: {
+		all: ["zones"] as const,
+		list: ["zones", "list"] as const,
+	},
+	shipping: {
+		all: ["shipping"] as const,
+		list: ["shipping", "list"] as const,
+	},
 };
