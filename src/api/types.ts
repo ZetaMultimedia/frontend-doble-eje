@@ -12,6 +12,31 @@ export interface AuthUser {
 	active: boolean;
 }
 
+export interface AdminUser extends AuthUser {
+	_id?: string;
+	createdAt?: string;
+	updatedAt?: string;
+}
+
+export interface UserListParams {
+	page?: number;
+	limit?: number;
+	search?: string;
+	role?: UserRole;
+	active?: boolean;
+}
+
+export interface CreateUserInput {
+	name: string;
+	lastname: string;
+	email: string;
+	password: string;
+	role: UserRole;
+	active: boolean;
+}
+
+export type UpdateUserInput = Partial<Omit<CreateUserInput, "password">>;
+
 export interface Paginated<T> {
 	items: T[];
 	page: number;

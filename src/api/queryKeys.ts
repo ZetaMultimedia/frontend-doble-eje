@@ -42,4 +42,9 @@ export const queryKeys = {
 		all: ["shipping"] as const,
 		list: ["shipping", "list"] as const,
 	},
+	users: {
+		all: ["users"] as const,
+		list: (params: import("./types").UserListParams = {}) => ["users", "list", params] as const,
+		detail: (id: string) => ["users", "detail", id] as const,
+	},
 };

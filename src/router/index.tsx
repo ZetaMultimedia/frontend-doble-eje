@@ -12,7 +12,6 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { ContactPage } from "@/pages/ContactPage";
 import { ADMIN_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
-import { AdminUsersPage } from "./placeholders";
 import { CheckoutPage } from "@/pages/checkout/CheckoutPage";
 import { PurchasesPage } from "@/pages/PurchasesPage";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
@@ -23,6 +22,7 @@ import { AdminDashboardPage } from "@/pages/admin/AdminDashboardPage";
 import { AdminMetricsPage } from "@/pages/admin/AdminMetricsPage";
 import { AdminInquiriesPage } from "@/pages/admin/AdminInquiriesPage";
 import { AdminDistributionsPage } from "@/pages/admin/AdminDistributionsPage";
+import { AdminUsersPage } from "@/pages/admin/AdminUsersPage";
 import { KitBuilderPage } from "@/pages/KitBuilderPage";
 
 export const router = createBrowserRouter([
