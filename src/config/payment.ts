@@ -5,6 +5,17 @@ const env = import.meta.env;
 
 const read = (value: string | undefined) => value?.trim() || undefined;
 
+export const PAYMENT_METHODS = {
+	CASH: {
+		label: "Efectivo",
+		allowsReceipt: false,
+	},
+	DIRECT_WIRE: {
+		label: "Transferencia",
+		allowsReceipt: true,
+	},
+} as const;
+
 export const WIRE_TRANSFER = {
 	alias: read(env.VITE_PAYMENT_ALIAS),
 	cbu: read(env.VITE_PAYMENT_CBU),
@@ -15,7 +26,7 @@ export const WIRE_TRANSFER = {
 // Without an alias or CBU the checkout says the details are sent by message.
 export const hasWireDetails = Boolean(WIRE_TRANSFER.alias || WIRE_TRANSFER.cbu);
 
-// Receipt limits for the upload (53 - endpoint/payment-receipts). If the
-// backend ends up using others, change them here.
-export const RECEIPT_MAX_MB = 5;
+// Visual help only: keep in sync with backend CLOUDINARY_RECEIPT_MAX_BYTES
+// and CLOUDINARY_RECEIPT_MIME_TYPES.
+export const RECEIPT_MAX_MB = 5242880 / (1024 * 1024);
 export const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];

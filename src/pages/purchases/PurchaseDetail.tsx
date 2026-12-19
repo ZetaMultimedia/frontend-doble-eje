@@ -1,6 +1,7 @@
 import { Alert, Badge, Button, Card, Col, Row, Spinner, Table } from "react-bootstrap";
 import { useOrder } from "@/api/hooks/useOrders";
 import type { Order, OrderStatus } from "@/api/types";
+import { PAYMENT_METHODS } from "@/config/payment";
 import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
 import { ReceiptUpload } from "@/components/payment/ReceiptUpload";
 import { WireInstructions } from "@/components/payment/WireInstructions";
@@ -140,11 +141,13 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 				{canSendReceipt(order) && (
 					<div className="d-grid gap-3">
 						{method === "DIRECT_WIRE" && <WireInstructions amount={order.total} currency={order.currency} />}
-						<ReceiptUpload
-							key={order._id}
-							orderId={order._id}
-							resend={paymentStatus === "REJECTED" || Boolean(order.receipt)}
-						/>
+						{PAYMENT_METHODS[method].allowsReceipt && (
+							<ReceiptUpload
+								key={order._id}
+								orderId={order._id}
+								resend={paymentStatus === "REJECTED" || Boolean(order.receipt)}
+							/>
+						)}
 					</div>
 				)}
 			</section>

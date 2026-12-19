@@ -90,7 +90,6 @@ export interface OrderItem {
 	promo?: string;
 }
 
-// 52 - endpoint/payment: cash first, or a direct transfer. No MercadoPago.
 export type PaymentMethod = "CASH" | "DIRECT_WIRE";
 export type PaymentStatus = "PENDING" | "RECEIPT_SENT" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED";
 
