@@ -61,3 +61,17 @@ export function receiptProblem(file: File): string | null {
 	if (file.size === 0) return "El archivo está vacío.";
 	return null;
 }
+// Misma regla que el backend: el cliente puede retirar el comprobante solo mientras
+// nadie empezó a revisarlo. El Master Admin puede hacerlo en cualquier momento.
+export const canRemoveReceipt = (
+	order: Pick<Order, "payment_status" | "status" | "receipt">,
+	isMasterAdmin = false,
+) =>
+	Boolean(order.receipt) &&
+	(isMasterAdmin || (order.status === "PENDING" && paymentStatusOf(order) === "RECEIPT_SENT"));
+
+export function formatFileSize(bytes: number) {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
