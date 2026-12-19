@@ -30,6 +30,3 @@ dist-ssr/
 .env.*
 !.env.example
 coverage/
-/.smallcode/*
-/.kilo/*
-/.memory/*
