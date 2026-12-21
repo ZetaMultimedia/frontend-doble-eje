@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Alert, Button, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
 import { useInquiry, useUpdateInquiry } from "@/api/hooks/useInquiries";
-import type { InquiryStatus } from "@/api/types";
+import { inquiriesService } from "@/api/services/inquiries.service";
+import type { InquiryAttachment, InquiryStatus } from "@/api/types";
 import { INQUIRY_STATUS, INQUIRY_TYPE, dateOnly, dateTime } from "./inquiryUtils";
 import { InquiryStatusBadge } from "./InquiryStatusBadge";
 
@@ -44,6 +45,7 @@ function InquiryEditor({
 		message: string;
 		status: InquiryStatus;
 		notes: string;
+		attachments?: InquiryAttachment[];
 		createdAt: string;
 	};
 	onClose: () => void;
@@ -53,6 +55,28 @@ function InquiryEditor({
 	const [notes, setNotes] = useState(inquiry.notes ?? "");
 	const [scheduledVisitAt, setScheduledVisitAt] = useState(toDateTimeLocal(inquiry.scheduledVisitAt));
 	const [saved, setSaved] = useState(false);
+	const [attachmentError, setAttachmentError] = useState<string | null>(null);
+
+	const handleAttachment = async (index: number, name: string, preview: boolean) => {
+		setAttachmentError(null);
+		const previewWindow = preview ? window.open("", "_blank") : null;
+		try {
+			const blob = await inquiriesService.downloadAttachment(inquiry._id, index);
+			const url = URL.createObjectURL(blob);
+			if (previewWindow) {
+				previewWindow.location.href = url;
+			} else {
+				const anchor = document.createElement("a");
+				anchor.href = url;
+				anchor.download = name;
+				anchor.click();
+				URL.revokeObjectURL(url);
+			}
+		} catch {
+			previewWindow?.close();
+			setAttachmentError("No pudimos abrir o descargar el archivo adjunto.");
+		}
+	};
 
 	const handleSave = async () => {
 		setSaved(false);
@@ -115,6 +139,38 @@ function InquiryEditor({
 							{inquiry.message}
 						</p>
 					</Col>
+					{inquiry.attachments && inquiry.attachments.length > 0 && (
+						<Col xs={12}>
+							<div className="small text-body-secondary mb-2">Archivos adjuntos</div>
+							{attachmentError && <Alert variant="danger">{attachmentError}</Alert>}
+							<div className="d-flex flex-column gap-2">
+								{inquiry.attachments.map((attachment, index) => {
+									const isImage = attachment.mimeType.startsWith("image/");
+									return (
+										<div key={`${attachment.displayName}-${index}`} className="d-flex align-items-center gap-2">
+											<span className="text-truncate">{attachment.displayName}</span>
+											{isImage && (
+												<Button
+													size="sm"
+													variant="outline-secondary"
+													onClick={() => void handleAttachment(index, attachment.displayName, true)}
+												>
+													Previsualizar
+												</Button>
+											)}
+											<Button
+												size="sm"
+												variant="outline-primary"
+												onClick={() => void handleAttachment(index, attachment.displayName, false)}
+											>
+												Descargar
+											</Button>
+										</div>
+									);
+								})}
+							</div>
+						</Col>
+					)}
 					<Col md={6}>
 						<Form.Group controlId="inquiry-status">
 							<Form.Label>Estado</Form.Label>

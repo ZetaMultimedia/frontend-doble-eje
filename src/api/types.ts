@@ -262,8 +262,17 @@ export interface Inquiry {
 	message: string;
 	status: InquiryStatus;
 	notes: string;
+	attachments?: InquiryAttachment[];
 	createdAt: string;
 	updatedAt: string;
+}
+
+export interface InquiryAttachment {
+	displayName: string;
+	bytes: number;
+	mimeType: string;
+	resourceType: "image" | "raw";
+	format?: string;
 }
 
 export interface InquiryListParams {
@@ -288,6 +297,7 @@ export interface CreateInquiryInput {
 	preferredTime?: string;
 	message: string;
 	website?: string;
+	attachments?: File[];
 }
 
 export interface CreateInquiryResponse {
