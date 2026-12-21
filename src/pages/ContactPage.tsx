@@ -4,6 +4,7 @@ import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from "react-b
 import { useForm } from "react-hook-form";
 import { ApiError } from "@/api/errors";
 import { inquiriesService } from "@/api/services/inquiries.service";
+import { useIsAuthenticated } from "@/store/auth.store";
 import logoDark from "@/assets/brand/logo-dark.svg";
 import logoLight from "@/assets/brand/logo-light.svg";
 import {
@@ -49,6 +50,16 @@ const CONTACT_FIELD_NAMES = [
 	"message",
 ] as const;
 type ContactFieldName = (typeof CONTACT_FIELD_NAMES)[number];
+const MAX_ATTACHMENT_FILES = 2;
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+const ATTACHMENT_TYPES = new Set([
+	"application/pdf",
+	"application/msword",
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	"image/jpeg",
+	"image/png",
+	"image/webp",
+]);
 
 function isContactField(field: string): field is ContactFieldName {
 	return (CONTACT_FIELD_NAMES as readonly string[]).includes(field);
@@ -58,6 +69,9 @@ export function ContactPage() {
 	const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+	const [submittedInquiry, setSubmittedInquiry] = useState<{ id: string; files: File[] } | null>(null);
+	const isAuthenticated = useIsAuthenticated();
 	const theme = useCurrentTheme();
 	const logo = theme === "dark" ? logoLight : logoDark;
 
@@ -78,6 +92,37 @@ export function ContactPage() {
 	const selectedType = watch("type");
 	const isVisit = selectedType === "VISIT";
 
+	const handleFilesChange = (files: FileList | null) => {
+		const nextFiles = Array.from(files ?? []);
+		if (nextFiles.length > MAX_ATTACHMENT_FILES) {
+			setSelectedFiles([]);
+			setSubmitError("Podés adjuntar hasta 2 archivos.");
+			return;
+		}
+		if (nextFiles.some((file) => file.size > MAX_ATTACHMENT_BYTES || !ATTACHMENT_TYPES.has(file.type))) {
+			setSelectedFiles([]);
+			setSubmitError("Cada archivo debe ser PDF, DOC, DOCX, JPG, PNG o WEBP de hasta 5 MB.");
+			return;
+		}
+		setSubmitError(null);
+		setSelectedFiles(nextFiles);
+	};
+
+	const downloadAttachment = async (index: number, name: string) => {
+		if (!submittedInquiry) return;
+		try {
+			const blob = await inquiriesService.downloadAttachment(submittedInquiry.id, index);
+			const url = URL.createObjectURL(blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = name;
+			anchor.click();
+			URL.revokeObjectURL(url);
+		} catch {
+			setSubmitError("No pudimos descargar el archivo adjunto.");
+		}
+	};
+
 	const onSubmit = handleSubmit(async (values) => {
 		setSubmittedMessage(null);
 		setSubmitError(null);
@@ -92,8 +137,11 @@ export function ContactPage() {
 				preferredDate: values.preferredDate?.trim() || undefined,
 				preferredTime: values.preferredTime?.trim() || undefined,
 				message: values.message.trim(),
+				attachments: isAuthenticated ? selectedFiles : undefined,
 			});
 			setSubmittedMessage(response.message);
+			setSubmittedInquiry(selectedFiles.length > 0 ? { id: response.id, files: selectedFiles } : null);
+			setSelectedFiles([]);
 			reset(contactFormDefaultValues);
 		} catch (error) {
 			if (error instanceof ApiError) {
@@ -177,6 +225,23 @@ export function ContactPage() {
 											onClose={() => setSubmittedMessage(null)}
 										>
 											{submittedMessage}
+										</Alert>
+									)}
+									{submittedInquiry && (
+										<Alert variant="info">
+											<div className="mb-2">Archivos adjuntos enviados:</div>
+											<div className="d-flex flex-column gap-2">
+												{submittedInquiry.files.map((file, index) => (
+													<Button
+														key={`${file.name}-${index}`}
+														variant="link"
+														className="p-0 text-start"
+														onClick={() => void downloadAttachment(index, file.name)}
+													>
+														Descargar {file.name}
+													</Button>
+												))}
+											</div>
 										</Alert>
 									)}
 									{submitError && (
@@ -325,6 +390,29 @@ export function ContactPage() {
 													</Form.Control.Feedback>
 												</Form.Group>
 											</Col>
+											{isAuthenticated && (
+												<Col xs={12}>
+													<Form.Group controlId="contact-attachments">
+														<Form.Label>Archivos adjuntos (opcional)</Form.Label>
+														<Form.Control
+															type="file"
+															multiple
+															accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+															onChange={(event) =>
+																handleFilesChange((event.currentTarget as HTMLInputElement).files)
+															}
+														/>
+														<Form.Text>
+															Hasta 2 archivos, 5 MB cada uno. PDF, DOC, DOCX, JPG, PNG o WEBP.
+														</Form.Text>
+														{selectedFiles.length > 0 && (
+															<div className="small text-body-secondary mt-2">
+																{selectedFiles.map((file) => file.name).join(", ")}
+															</div>
+														)}
+													</Form.Group>
+												</Col>
+											)}
 										</Row>
 
 										<Button type="submit" variant="primary" size="lg" className="w-100 mt-4" disabled={isSubmitting}>
