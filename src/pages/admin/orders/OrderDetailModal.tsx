@@ -7,20 +7,9 @@ import { ReceiptActions } from "@/components/payment/ReceiptActions";
 import { useAuthStore } from "@/store/auth.store";
 import { formatPrice } from "@/utils/format";
 import { canRemoveReceipt, PAYMENT_METHOD_LABEL, paymentMethodOf, paymentStatusOf } from "@/utils/payment";
-import { customer, date, email, STATUS } from "./orderUtils";
+import { nextOrderStatuses, orderStatusInfo } from "@/utils/orderStatus";
+import { customer, date, email } from "./orderUtils";
 import { StatusBadge } from "./StatusBadge";
-
-// Same transitions the backend accepts.
-const NEXT: Record<OrderStatus, OrderStatus[]> = {
-	PENDING: ["PAID", "CANCELLED"],
-	PAID: ["CANCELLED"],
-	CANCELLED: [],
-};
-const ACTION: Record<OrderStatus, string> = {
-	PENDING: "Volver a pendiente",
-	PAID: "Marcar como pagado",
-	CANCELLED: "Cancelar pedido",
-};
 
 export function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => void }) {
 	const update = useUpdateOrderStatus();
@@ -64,14 +53,14 @@ export function OrderDetailModal({ order, onClose }: { order: Order; onClose: ()
 				<ul className="small">
 					<li>{date(order.createdAt)}: pedido creado</li>
 					{order.history?.filter((event) => event.from).map((event) => (
-						<li key={event.at}>{date(event.at)}: {STATUS[event.from!].label} a {STATUS[event.to].label}</li>
+						<li key={event.at}>{date(event.at)}: {orderStatusInfo(event.from!).label} a {orderStatusInfo(event.to).label}</li>
 					))}
 				</ul>
 			</Modal.Body>
 			<Modal.Footer>
-				{NEXT[order.status].map((status) => (
+				{nextOrderStatuses(order.status).map((status) => (
 					<Button key={status} variant={status === "CANCELLED" ? "outline-danger" : "primary"} disabled={update.isPending} onClick={() => change(status)}>
-						{status === "CANCELLED" && confirmCancel ? "Confirmar cancelación" : ACTION[status]}
+						{status === "CANCELLED" && confirmCancel ? "Confirmar cancelación" : orderStatusInfo(status).action}
 					</Button>
 				))}
 			</Modal.Footer>

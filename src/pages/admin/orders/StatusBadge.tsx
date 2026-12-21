@@ -1,11 +1,12 @@
 import { Badge } from "react-bootstrap";
 import type { OrderStatus } from "@/api/types";
-import { STATUS } from "./orderUtils";
+import { orderStatusInfo } from "@/utils/orderStatus";
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
+	const info = orderStatusInfo(status);
 	return (
-		<Badge bg={STATUS[status].bg} text={status === "PENDING" ? "dark" : undefined}>
-			{STATUS[status].label}
+		<Badge bg={info.bg} text={info.text}>
+			{info.label}
 		</Badge>
 	);
 }

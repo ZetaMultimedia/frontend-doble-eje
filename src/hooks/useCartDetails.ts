@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { ApiError } from "@/api/errors";
 import { queryKeys } from "@/api/queryKeys";
 import { productsService } from "@/api/services/products.service";
-import { kitsService, type KitValidationResult } from "@/api/services/kits.service";
+import { kitErrorMessage, kitsService, type KitValidationResult } from "@/api/services/kits.service";
 import type { Currency, Product } from "@/api/types";
 import { useCartStore, type CartKitLine, type CartLine, type CartProductLine } from "@/store/cart.store";
 
@@ -70,15 +70,25 @@ export function useCartDetails() {
 		})),
 	});
 
-	const kitLines = lines.filter((line): line is CartKitLine => line.type === "kit");
+	// Set while reading the queries below.
+	let isLoading = false;
+	let failed = false;
+
+	// Kits without an id (saved before kits had one) can't be checked: they
+	// are flagged below and never sent.
+	const kitLines = lines.filter((line): line is CartKitLine => line.type === "kit" && Boolean(line.kitId));
 	const kitValidations = useQueries({
 		queries: kitLines.map((line) => ({
-			queryKey: queryKeys.kits.validation(
-				line.components.map((part) => ({ productId: part.productId, quantity: part.quantity })),
-				line.quantity,
-			),
+			queryKey: [
+				...queryKeys.kits.validation(
+					line.components.map((part) => ({ productId: part.productId, quantity: part.quantity })),
+					line.quantity,
+				),
+				line.kitId,
+			],
 			queryFn: () =>
 				kitsService.validate({
+					kit_id: line.kitId,
 					quantity: line.quantity,
 					components: line.components.map((part) => ({
 						product_id: part.productId,
@@ -104,8 +114,6 @@ export function useCartDetails() {
 	});
 
 	const byId = new Map<string, Product | null>();
-	let isLoading = false;
-	let failed = false;
 	ids.forEach((id, index) => {
 		const result = results[index];
 		if (!result) return;
@@ -234,16 +242,13 @@ function kitDetail(
 		return detail;
 	}
 
-	if (validation && (validation.valid === false || validation.invalid === true)) {
+	if (!line.kitId) {
 		detail.issues.push({
 			kind: "invalid-kit",
-			message: validation.message ?? validation.reason,
+			message: "Este kit se armó con una versión anterior. Quitalo y armalo de nuevo.",
 		});
-	} else {
-		const currentRevision = validation?.ruleRevision ?? validation?.rule_revision;
-		if (line.ruleRevision && currentRevision && line.ruleRevision !== currentRevision) {
-			detail.issues.push({ kind: "invalid-kit", message: "Las reglas del kit cambiaron." });
-		}
+	} else if (validation && validation.valid === false) {
+		detail.issues.push({ kind: "invalid-kit", message: kitErrorMessage(validation) });
 	}
 
 	detail.currency = [...currencies][0];

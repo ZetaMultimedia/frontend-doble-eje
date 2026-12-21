@@ -43,7 +43,7 @@ export function AdminOrdersPage() {
 			)}
 			<Row className="g-2 mb-3">
 				<Col md={3}>
-					<Form.Select aria-label="Estado de pago" value={status} onChange={(e) => setStatus(e.target.value)}>
+					<Form.Select aria-label="Estado del pedido" value={status} onChange={(e) => setStatus(e.target.value)}>
 						<option value="">Todos los estados</option>
 						{Object.entries(STATUS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
 					</Form.Select>

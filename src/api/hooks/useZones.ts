@@ -15,7 +15,6 @@ function useInvalidateZones() {
 	return () => Promise.all([
 		client.invalidateQueries({ queryKey: queryKeys.zones.all }),
 		client.invalidateQueries({ queryKey: queryKeys.orders.all }),
-		client.invalidateQueries({ queryKey: queryKeys.shipping.all }),
 	]);
 }
 

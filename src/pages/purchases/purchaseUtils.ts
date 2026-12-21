@@ -1,13 +1,7 @@
-import type { OrderStatus } from "@/api/types";
+import { orderStatusInfo } from "@/utils/orderStatus";
 
-export const PURCHASE_STATUS: Record<OrderStatus, { label: string; bg: string; text?: "dark" }> = {
-	PENDING: { label: "Pago pendiente", bg: "warning", text: "dark" },
-	PAID: { label: "Pagado", bg: "success" },
-	CANCELLED: { label: "Cancelado", bg: "secondary" },
-};
-
-export function statusLabel(status: OrderStatus) {
-	return PURCHASE_STATUS[status].label;
+export function statusLabel(status: string) {
+	return orderStatusInfo(status).label;
 }
 
 export function formatPurchaseDate(value: string) {

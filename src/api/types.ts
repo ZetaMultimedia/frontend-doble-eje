@@ -63,6 +63,8 @@ export interface ProductImage {
 export interface Product {
 	_id: string;
 	name: string;
+	// Kit compatibility goes by subcategory (40 - endpoint/compatibility).
+	subcategory_id?: string | { _id: string; name?: string } | null;
 	description: string;
 	price: number;
 	currency: Currency;
@@ -105,39 +107,38 @@ export interface CategoryInput {
 	isActive?: boolean;
 }
 
-export type OrderStatus = "PENDING" | "PAID" | "CANCELLED";
+export type OrderStatus =
+	| "PENDING"
+	| "PAID"
+	| "PREPARING"
+	| "SCHEDULED"
+	| "IN_DISTRIBUTION"
+	| "DELIVERED"
+	| "CANCELLED";
 
-export type DeliveryStatus = "IN_PREPARATION" | "SCHEDULED" | "IN_DISTRIBUTION" | "DELIVERED";
-
-export interface DeliveryAddress {
-	street?: string;
-	number?: string;
-	apartment?: string;
-	neighborhood?: string;
-	city?: string;
-	postalCode?: string;
-	reference?: string;
-	latitude?: number;
-	longitude?: number;
+// Delivery data an admin sets with a status change (43 - endpoint/shipping).
+export interface OrderDeliveryInput {
+	delivery_address?: string;
+	delivery_zone_id?: string;
+	scheduled_delivery_date?: string;
+	// 0 = Sunday … 6 = Saturday.
+	scheduled_delivery_day?: number;
 }
 
-export interface DeliveryInfo {
-	status: DeliveryStatus;
-	zone_id?: string | null;
-	deliveryDay?: number;
-	preparationAt?: string;
-	scheduledAt?: string;
-	deliveredAt?: string;
+// A zone is an area drawn on the map (GeoJSON, points as [longitude, latitude]).
+export interface ZoneArea {
+	type: "Polygon";
+	coordinates: [number, number][][];
 }
 
 export interface Zone {
 	_id: string;
 	name: string;
 	description?: string;
-	neighborhoods: string[];
-	postalCodes: string[];
+	area: ZoneArea;
 	deliveryDays: number[];
-	active: boolean;
+	color?: string;
+	active?: boolean;
 	createdAt?: string;
 	updatedAt?: string;
 }
@@ -145,10 +146,10 @@ export interface Zone {
 export interface ZoneInput {
 	name: string;
 	description?: string;
-	neighborhoods: string[];
-	postalCodes: string[];
+	area: ZoneArea;
 	deliveryDays: number[];
-	active: boolean;
+	color?: string;
+	active?: boolean;
 }
 
 export interface OrderItem {
@@ -217,11 +218,11 @@ export interface Order {
 	receipt?: PaymentReceipt;
 	source?: "ONLINE" | "MANUAL";
 	customer_name?: string;
-	deliveryAddress?: DeliveryAddress;
-	address?: DeliveryAddress;
-	zone_id?: string | { _id: string; name?: string };
-	delivery?: DeliveryInfo;
-	shipping?: DeliveryInfo;
+	delivery_address?: string;
+	delivery_zone_id?: string | { _id: string; name?: string } | null;
+	delivery_zone_name?: string;
+	scheduled_delivery_date?: string;
+	scheduled_delivery_day?: number;
 	history?: { from?: OrderStatus; to: OrderStatus; by: string; at: string }[];
 	createdAt: string;
 	updatedAt: string;
@@ -242,9 +243,10 @@ export interface OrderLineInput {
 export interface NewOrderInput {
 	items: OrderLineInput[];
 	// Component quantities are per kit; `quantity` is how many kits.
-	kits?: { quantity: number; components: OrderLineInput[] }[];
+	kits?: { kit_id?: string; quantity: number; components: OrderLineInput[] }[];
 	coupon?: string;
 	payment_method?: PaymentMethod;
+	delivery_address?: string;
 }
 
 export type InquiryType = "GENERAL" | "VISIT";

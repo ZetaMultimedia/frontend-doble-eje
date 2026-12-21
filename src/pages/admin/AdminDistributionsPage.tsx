@@ -1,112 +1,71 @@
 import { useMemo, useState } from "react";
 import { Alert, Badge, Button, Card, Form, Spinner, Tab, Tabs } from "react-bootstrap";
 import { ApiError } from "@/api/errors";
-import { useOrders } from "@/api/hooks/useOrders";
-import { useShipping, useAssignShippingZone, useUpdateShipping } from "@/api/hooks/useShipping";
+import { useOrders, useUpdateOrderStatus } from "@/api/hooks/useOrders";
 import { useUpdateZone, useZones } from "@/api/hooks/useZones";
-import type { DeliveryStatus, Order, Zone } from "@/api/types";
+import type { Order, OrderDeliveryInput, OrderStatus, Zone } from "@/api/types";
 import { formatPrice } from "@/utils/format";
+import { orderStatusInfo } from "@/utils/orderStatus";
 import { ConfirmModal } from "./catalog/ConfirmModal";
 import { ZoneFormModal } from "./distributions/ZoneFormModal";
 import "./AdminDistributionsPage.css";
 
 const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-const STATUS_LABEL: Record<DeliveryStatus, string> = {
-	IN_PREPARATION: "En preparación",
-	SCHEDULED: "Entrega programada",
-	IN_DISTRIBUTION: "En distribución",
-	DELIVERED: "Entregado",
-};
-const STATUS_NEXT: DeliveryStatus[] = ["IN_PREPARATION", "SCHEDULED", "IN_DISTRIBUTION", "DELIVERED"];
 
-const zoneIdOf = (order: Order) =>
-	typeof order.zone_id === "object" ? order.zone_id?._id : order.zone_id ??
-	order.delivery?.zone_id ?? order.shipping?.zone_id ?? null;
+// Orders with a confirmed payment, still on their way (43 - endpoint/shipping).
+const IN_PROGRESS: OrderStatus[] = ["PAID", "PREPARING", "SCHEDULED", "IN_DISTRIBUTION"];
 
-const zoneNameOf = (order: Order) =>
-	typeof order.zone_id === "object" ? order.zone_id?.name : undefined;
-
-const deliveryOf = (order: Order) => order.shipping ?? order.delivery;
-
-const addressOf = (order: Order) => {
-	const address = order.deliveryAddress ?? order.address;
-	if (!address) return "Dirección no informada";
-	return [
-		address.street && `${address.street}${address.number ? ` ${address.number}` : ""}`,
-		address.apartment,
-		address.neighborhood,
-		address.postalCode,
-		address.city,
-	].filter(Boolean).join(" · ");
+const zoneIdOf = (order: Order) => {
+	const zone = order.delivery_zone_id;
+	return (zone && typeof zone === "object" ? zone._id : zone) ?? null;
 };
 
 const customerOf = (order: Order) => {
 	if (order.customer_name) return order.customer_name;
 	if (typeof order.user_id === "object") {
-		const user = order.user_id as { name?: string; lastname?: string; email?: string };
-		return `${user.name ?? ""} ${user.lastname ?? ""}`.trim() || user.email || "Cliente";
+		const user = order.user_id as { firstName?: string; lastName?: string; email?: string };
+		return `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || user.email || "Cliente";
 	}
 	return "Cliente";
 };
 
-const confirmed = (order: Order) =>
-	order.status === "PAID" || order.payment_status === "APPROVED";
+const errorText = (cause: unknown, fallback: string) => (cause instanceof ApiError ? cause.message : fallback);
 
 export function AdminDistributionsPage() {
 	const zonesQuery = useZones();
-	const shippingQuery = useShipping();
 	const ordersQuery = useOrders();
-	const updateShipping = useUpdateShipping();
-	const assignZone = useAssignShippingZone();
+	const updateStatus = useUpdateOrderStatus();
 	const updateZone = useUpdateZone();
 
 	const [editing, setEditing] = useState<Zone | null>(null);
 	const [creating, setCreating] = useState(false);
 	const [deactivating, setDeactivating] = useState<Zone | null>(null);
 	const [dayFilter, setDayFilter] = useState("");
-	const [notice, setNotice] = useState<string | null>(null);
+	const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
 
-	const zones = zonesQuery.data ?? [];
-	const sourceOrders = shippingQuery.data?.length ? shippingQuery.data : ordersQuery.data ?? [];
-	const confirmedOrders = useMemo(() => sourceOrders.filter(confirmed), [sourceOrders]);
-	const unassigned = confirmedOrders.filter((order) => !zoneIdOf(order));
-	const activeZones = zones.filter((zone) => zone.active);
+	const zones = useMemo(() => zonesQuery.data ?? [], [zonesQuery.data]);
+	const activeZones = zones.filter((zone) => zone.active !== false);
+	const orders = useMemo(() => ordersQuery.data ?? [], [ordersQuery.data]);
+	const inProgress = useMemo(() => orders.filter((order) => IN_PROGRESS.includes(order.status)), [orders]);
+	const delivered = orders.filter((order) => order.status === "DELIVERED").length;
+	const unassigned = inProgress.filter((order) => !zoneIdOf(order));
 
 	const grouped = activeZones.map((zone) => ({
 		zone,
-		orders: confirmedOrders.filter((order) => zoneIdOf(order) === zone._id),
+		orders: inProgress.filter((order) => zoneIdOf(order) === zone._id),
 	}));
 
-	const error = zonesQuery.error ?? shippingQuery.error ?? ordersQuery.error;
-	const loading = zonesQuery.isPending || (shippingQuery.isPending && ordersQuery.isPending);
+	const error = zonesQuery.error ?? ordersQuery.error;
+	const loading = zonesQuery.isPending || ordersQuery.isPending;
 
-	const setStatus = (order: Order, status: DeliveryStatus) =>
-		updateShipping.mutate(
-			{ orderId: order._id, changes: { status } },
+	// Every step is a status change; the zone, address and date go with it.
+	const advance = (order: Order, status: OrderStatus, delivery: OrderDeliveryInput) =>
+		updateStatus.mutate(
+			{ id: order._id, status, delivery },
 			{
-				onSuccess: () => setNotice(`Pedido actualizado: ${STATUS_LABEL[status]}.`),
-				onError: (cause) => setNotice(cause instanceof ApiError ? cause.message : "No se pudo actualizar el pedido."),
-			},
-		);
-
-	const schedule = (order: Order, scheduledAt: string) =>
-		updateShipping.mutate(
-			{
-				orderId: order._id,
-				changes: { status: "SCHEDULED", scheduledAt: new Date(scheduledAt).toISOString() },
-			},
-			{
-				onSuccess: () => setNotice("La preparación y la entrega quedaron programadas."),
-				onError: (cause) => setNotice(cause instanceof ApiError ? cause.message : "No se pudo programar la entrega."),
-			},
-		);
-
-	const assign = (orderId: string, zoneId: string) =>
-		assignZone.mutate(
-			{ orderId, zoneId: zoneId || null },
-			{
-				onSuccess: () => setNotice("La zona del pedido fue actualizada."),
-				onError: (cause) => setNotice(cause instanceof ApiError ? cause.message : "No se pudo asignar la zona."),
+				onSuccess: () =>
+					setNotice({ text: `Pedido #${order._id.slice(-6).toUpperCase()}: ${orderStatusInfo(status).label}.`, error: false }),
+				onError: (cause) => setNotice({ text: errorText(cause, "No se pudo actualizar el pedido."), error: true }),
 			},
 		);
 
@@ -116,12 +75,18 @@ export function AdminDistributionsPage() {
 			{ id: deactivating._id, changes: { active: false } },
 			{
 				onSuccess: () => {
-					setNotice(`${deactivating.name} quedó desactivada.`);
+					setNotice({ text: `${deactivating.name} quedó desactivada.`, error: false });
 					setDeactivating(null);
 				},
-				onError: (cause) => setNotice(cause instanceof ApiError ? cause.message : "No se pudo desactivar la zona."),
+				onError: (cause) => setNotice({ text: errorText(cause, "No se pudo desactivar la zona."), error: true }),
 			},
 		);
+	};
+
+	const inDay = (order: Order, zone: Zone) => {
+		if (!dayFilter) return true;
+		const day = order.scheduled_delivery_day;
+		return day !== undefined && day !== null ? day === Number(dayFilter) : zone.deliveryDays.includes(Number(dayFilter));
 	};
 
 	return (
@@ -136,8 +101,8 @@ export function AdminDistributionsPage() {
 			</div>
 
 			{notice && (
-				<Alert variant={notice.includes("No se") || notice.includes("pudo") ? "danger" : "success"} dismissible onClose={() => setNotice(null)}>
-					{notice}
+				<Alert variant={notice.error ? "danger" : "success"} dismissible onClose={() => setNotice(null)}>
+					{notice.text}
 				</Alert>
 			)}
 			{error && (
@@ -147,11 +112,12 @@ export function AdminDistributionsPage() {
 			)}
 
 			<div className="distribution-summary">
-				<Card><Card.Body><span>Confirmados</span><strong>{confirmedOrders.length}</strong></Card.Body></Card>
+				<Card><Card.Body><span>Por entregar</span><strong>{inProgress.length}</strong></Card.Body></Card>
 				<Card className={unassigned.length ? "distribution-summary__alert" : ""}>
 					<Card.Body><span>Sin zona</span><strong>{unassigned.length}</strong></Card.Body>
 				</Card>
 				<Card><Card.Body><span>Zonas activas</span><strong>{activeZones.length}</strong></Card.Body></Card>
+				<Card><Card.Body><span>Entregados</span><strong>{delivered}</strong></Card.Body></Card>
 			</div>
 
 			<Tabs defaultActiveKey="routes" className="distribution-tabs" mountOnEnter>
@@ -183,10 +149,8 @@ export function AdminDistributionsPage() {
 												key={order._id}
 												order={order}
 												zones={activeZones}
-												onAssign={assign}
-												onStatus={setStatus}
-												onSchedule={schedule}
-												pending={assignZone.isPending || updateShipping.isPending}
+												onAdvance={advance}
+												pending={updateStatus.isPending}
 											/>
 										))}
 									</div>
@@ -194,12 +158,7 @@ export function AdminDistributionsPage() {
 							)}
 
 							{grouped.map(({ zone, orders }) => {
-								const filtered = dayFilter
-									? orders.filter((order) => {
-										const day = deliveryOf(order)?.deliveryDay;
-										return day !== undefined ? day === Number(dayFilter) : zone.deliveryDays.includes(Number(dayFilter));
-									})
-									: orders;
+								const filtered = orders.filter((order) => inDay(order, zone));
 								if (!filtered.length) return null;
 								return (
 									<section className="distribution-column" key={zone._id}>
@@ -216,10 +175,8 @@ export function AdminDistributionsPage() {
 													key={order._id}
 													order={order}
 													zones={activeZones}
-													onAssign={assign}
-													onStatus={setStatus}
-													onSchedule={schedule}
-													pending={assignZone.isPending || updateShipping.isPending}
+													onAdvance={advance}
+													pending={updateStatus.isPending}
 												/>
 											))}
 										</div>
@@ -227,9 +184,9 @@ export function AdminDistributionsPage() {
 								);
 							})}
 
-							{confirmedOrders.length === 0 && (
+							{inProgress.length === 0 && (
 								<Alert variant="light" className="distribution-empty">
-									Todavía no hay pedidos con pago confirmado para distribuir.
+									No hay pedidos con pago confirmado pendientes de entrega.
 								</Alert>
 							)}
 						</div>
@@ -239,23 +196,23 @@ export function AdminDistributionsPage() {
 				<Tab eventKey="zones" title="Zonas y cobertura">
 					<div className="zone-list">
 						{zones.map((zone) => (
-							<Card className={`zone-row${zone.active ? "" : " is-inactive"}`} key={zone._id}>
+							<Card className={`zone-row${zone.active !== false ? "" : " is-inactive"}`} key={zone._id}>
 								<Card.Body>
 									<div className="zone-row__identity">
-										<span className="zone-row__dot" />
+										<span className="zone-row__dot" style={zone.color ? { background: zone.color } : undefined} />
 										<div>
 											<h2>{zone.name}</h2>
 											<p>{zone.description || "Sin descripción"}</p>
 										</div>
-										<Badge bg={zone.active ? "success" : "secondary"}>{zone.active ? "Activa" : "Inactiva"}</Badge>
+										<Badge bg={zone.active !== false ? "success" : "secondary"}>{zone.active !== false ? "Activa" : "Inactiva"}</Badge>
 									</div>
 									<div className="zone-row__details">
 										<div><span>DÍAS</span><strong>{zone.deliveryDays.map((day) => DAY_NAMES[day]).join(", ")}</strong></div>
-										<div><span>BARRIOS / CP</span><strong>{[...zone.neighborhoods, ...zone.postalCodes].join(", ") || "Sin cobertura definida"}</strong></div>
+										<div><span>ÁREA</span><strong>{zoneAreaLabel(zone)}</strong></div>
 									</div>
 									<div className="zone-row__actions">
 										<Button size="sm" variant="outline-primary" onClick={() => setEditing(zone)}>Editar</Button>
-										{zone.active ? (
+										{zone.active !== false ? (
 											<Button size="sm" variant="outline-danger" onClick={() => setDeactivating(zone)}>Desactivar</Button>
 										) : (
 											<Button
@@ -263,7 +220,10 @@ export function AdminDistributionsPage() {
 												variant="outline-secondary"
 												onClick={() => updateZone.mutate(
 													{ id: zone._id, changes: { active: true } },
-													{ onSuccess: () => setNotice(`${zone.name} quedó activa.`) },
+													{
+														onSuccess: () => setNotice({ text: `${zone.name} quedó activa.`, error: false }),
+														onError: (cause) => setNotice({ text: errorText(cause, "No se pudo activar la zona."), error: true }),
+													},
 												)}
 											>
 												Activar
@@ -285,7 +245,7 @@ export function AdminDistributionsPage() {
 					zone={editing}
 					onClose={() => { setCreating(false); setEditing(null); }}
 					onSaved={(message) => {
-						setNotice(message);
+						setNotice({ text: message, error: false });
 						setCreating(false);
 						setEditing(null);
 					}}
@@ -307,22 +267,38 @@ export function AdminDistributionsPage() {
 	);
 }
 
+function zoneAreaLabel(zone: Zone) {
+	const ring = zone.area?.coordinates?.[0] ?? [];
+	// GeoJSON repeats the first point at the end.
+	const points = ring.length > 1 && ring[0]?.join() === ring.at(-1)?.join() ? ring.length - 1 : ring.length;
+	return points ? `Polígono de ${points} puntos` : "Sin área";
+}
+
 interface OrderCardProps {
 	order: Order;
 	zones: Zone[];
-	onAssign: (orderId: string, zoneId: string) => void;
-	onStatus: (order: Order, status: DeliveryStatus) => void;
-	onSchedule: (order: Order, scheduledAt: string) => void;
+	onAdvance: (order: Order, status: OrderStatus, delivery: OrderDeliveryInput) => void;
 	pending: boolean;
 }
 
-function OrderCard({ order, zones, onAssign, onStatus, onSchedule, pending }: OrderCardProps) {
+// One step per status. Zone and address are only sent with the next step,
+// because the backend saves delivery data together with a status change.
+function OrderCard({ order, zones, onAdvance, pending }: OrderCardProps) {
+	const savedZone = zoneIdOf(order) ?? "";
+	const [zoneId, setZoneId] = useState(savedZone);
+	const [address, setAddress] = useState(order.delivery_address ?? "");
 	const [scheduledAt, setScheduledAt] = useState("");
-	const delivery = deliveryOf(order);
-	const currentStatus = delivery?.status ?? "IN_PREPARATION";
-	const currentIndex = STATUS_NEXT.indexOf(currentStatus);
-	const zoneName = zoneNameOf(order);
-	const zoneId = zoneIdOf(order);
+	const status = orderStatusInfo(order.status);
+	const zone = zones.find((item) => item._id === zoneId);
+	const scheduleDay = scheduledAt ? new Date(scheduledAt).getDay() : undefined;
+	const offDay = zone && scheduleDay !== undefined && !zone.deliveryDays.includes(scheduleDay);
+
+	const delivery = (): OrderDeliveryInput => ({
+		...(zoneId && zoneId !== savedZone && { delivery_zone_id: zoneId }),
+		// The backend doesn't take an empty address.
+		...(address.trim() && address.trim() !== (order.delivery_address ?? "") && { delivery_address: address.trim() }),
+	});
+
 	return (
 		<Card className="distribution-order">
 			<Card.Body>
@@ -333,26 +309,43 @@ function OrderCard({ order, zones, onAssign, onStatus, onSchedule, pending }: Or
 					</div>
 					<span className="distribution-order__total">{formatPrice(order.total, order.currency)}</span>
 				</div>
-				<p className="distribution-order__address">{addressOf(order)}</p>
 				<div className="distribution-order__state">
-					<Badge bg={currentStatus === "DELIVERED" ? "success" : "warning"} text={currentStatus === "DELIVERED" ? undefined : "dark"}>
-						{STATUS_LABEL[currentStatus]}
-					</Badge>
-					{delivery?.scheduledAt && <small>{new Date(delivery.scheduledAt).toLocaleString("es-AR")}</small>}
+					<Badge bg={status.bg} text={status.text}>{status.label}</Badge>
+					{order.scheduled_delivery_date && (
+						<small>{new Date(order.scheduled_delivery_date).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</small>
+					)}
 				</div>
+				<Form.Control
+					size="sm"
+					className="mb-2"
+					aria-label={`Dirección de entrega del pedido ${order._id}`}
+					placeholder="Dirección de entrega"
+					value={address}
+					maxLength={500}
+					disabled={pending}
+					onChange={(event) => setAddress(event.target.value)}
+				/>
 				<Form.Select
 					size="sm"
-					aria-label={`Asignar zona al pedido ${order._id}`}
-					value={zoneId ?? ""}
+					aria-label={`Zona del pedido ${order._id}`}
+					value={zoneId}
 					disabled={pending}
-					onChange={(event) => onAssign(order._id, event.target.value)}
+					onChange={(event) => setZoneId(event.target.value)}
 				>
 					<option value="">Sin zona — asignar</option>
-					{zones.map((zone) => <option key={zone._id} value={zone._id}>{zone.name}</option>)}
+					{zones.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
 				</Form.Select>
-				{zoneName && !zoneId && <small>{zoneName}</small>}
+				{!zoneId && order.delivery_zone_name && <small>{order.delivery_zone_name}</small>}
+				{(zoneId !== savedZone || address.trim() !== (order.delivery_address ?? "")) && (
+					<small className="d-block text-body-secondary mt-1">Se guarda con el próximo paso.</small>
+				)}
 				<div className="distribution-order__actions">
-					{currentStatus === "IN_PREPARATION" && (
+					{order.status === "PAID" && (
+						<Button size="sm" variant="dark" disabled={pending} onClick={() => onAdvance(order, "PREPARING", delivery())}>
+							Preparar
+						</Button>
+					)}
+					{order.status === "PREPARING" && (
 						<div className="distribution-order__schedule">
 							<Form.Control
 								size="sm"
@@ -364,25 +357,30 @@ function OrderCard({ order, zones, onAssign, onStatus, onSchedule, pending }: Or
 							<Button
 								size="sm"
 								variant="dark"
-								disabled={pending || !scheduledAt}
-								onClick={() => onSchedule(order, scheduledAt)}
+								disabled={pending || !scheduledAt || !zoneId}
+								onClick={() =>
+									onAdvance(order, "SCHEDULED", {
+										...delivery(),
+										scheduled_delivery_date: new Date(scheduledAt).toISOString(),
+										scheduled_delivery_day: scheduleDay,
+									})
+								}
 							>
 								Programar entrega
 							</Button>
+							{!zoneId && <small className="text-body-secondary">Asigná una zona para programar.</small>}
+							{offDay && <small className="text-warning-emphasis">{zone.name} no reparte los {DAY_NAMES[scheduleDay!]?.toLowerCase()}.</small>}
 						</div>
 					)}
-					{STATUS_NEXT.slice(currentIndex + 1).slice(0, 1).map((status) =>
-						status !== "SCHEDULED" ? (
-							<Button
-								key={status}
-								size="sm"
-								variant={status === "DELIVERED" ? "success" : "dark"}
-								disabled={pending}
-								onClick={() => onStatus(order, status)}
-							>
-								{status === "IN_DISTRIBUTION" ? "Enviar" : status === "DELIVERED" ? "Marcar entregado" : "Preparar"}
-							</Button>
-						) : null,
+					{order.status === "SCHEDULED" && (
+						<Button size="sm" variant="dark" disabled={pending} onClick={() => onAdvance(order, "IN_DISTRIBUTION", delivery())}>
+							Salió a reparto
+						</Button>
+					)}
+					{order.status === "IN_DISTRIBUTION" && (
+						<Button size="sm" variant="success" disabled={pending} onClick={() => onAdvance(order, "DELIVERED", delivery())}>
+							Marcar entregado
+						</Button>
 					)}
 				</div>
 			</Card.Body>

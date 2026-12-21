@@ -168,6 +168,34 @@ function PurchaseDetailContent({ order }: { order: Order }) {
 				)}
 			</section>
 
+			{(order.delivery_address || order.delivery_zone_name || order.scheduled_delivery_date) && (
+				<section aria-labelledby={`order-delivery-${order._id}`} className="mb-4">
+					<h3 id={`order-delivery-${order._id}`} className="h6 mb-3 purchase-detail__section-title">
+						Entrega
+					</h3>
+					<dl className="row small mb-0">
+						{order.delivery_address && (
+							<>
+								<dt className="col-4 fw-normal text-body-secondary">Dirección</dt>
+								<dd className="col-8 mb-1">{order.delivery_address}</dd>
+							</>
+						)}
+						{order.delivery_zone_name && (
+							<>
+								<dt className="col-4 fw-normal text-body-secondary">Zona</dt>
+								<dd className="col-8 mb-1">{order.delivery_zone_name}</dd>
+							</>
+						)}
+						{order.scheduled_delivery_date && (
+							<>
+								<dt className="col-4 fw-normal text-body-secondary">Fecha</dt>
+								<dd className="col-8 mb-1">{formatPurchaseDate(order.scheduled_delivery_date)}</dd>
+							</>
+						)}
+					</dl>
+				</section>
+			)}
+
 			<section aria-labelledby={`order-items-${order._id}`} className="mb-4">
 				<h3 id={`order-items-${order._id}`} className="h6 mb-3 purchase-detail__section-title">
 					Productos comprados

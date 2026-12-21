@@ -24,6 +24,9 @@ interface Props {
 	onSaved: (message: string) => void;
 }
 
+// Backend field names in validation errors -> form fields.
+const SERVER_FIELD: Record<string, string> = { firstName: "name", lastName: "lastname", isActive: "active" };
+
 export function UserFormModal({ user, onClose, onSaved }: Props) {
 	const create = useCreateUser();
 	const update = useUpdateUser();
@@ -46,7 +49,7 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
 				if (error instanceof ApiError) {
 					setServerError(error.status === 409 ? "Ya existe un usuario con ese email." : error.message);
 					for (const [field, message] of Object.entries(error.fieldErrors)) {
-						form.setError(field as keyof CreateValues, { message });
+						form.setError((SERVER_FIELD[field] ?? field) as keyof CreateValues, { message });
 					}
 				} else {
 					setServerError("No se pudo guardar el usuario.");
@@ -56,12 +59,13 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
 
 		if (user) {
 			const id = user._id ?? user.id;
+			// The Master Admin keeps its role and stays active: the backend
+			// doesn't accept either field for it.
 			const changes: UpdateUserInput = {
 				name: values.name,
 				lastname: values.lastname,
 				email: values.email,
-				role: isProtectedMaster ? "MASTER_ADMIN" : (values.role as UserRole),
-				active: isProtectedMaster ? true : values.active,
+				...(!isProtectedMaster && { role: values.role as UserRole, active: values.active }),
 			};
 			update.mutate({ id, changes }, handlers);
 		} else {

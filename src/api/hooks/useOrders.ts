@@ -5,6 +5,7 @@ import { ordersService } from "../services/orders.service";
 import type {
 	ManualOrderInput,
 	NewOrderInput,
+	OrderDeliveryInput,
 	OrderStatus,
 	PaymentReviewInput,
 } from "../types";
@@ -52,8 +53,8 @@ export function useCreateOrder() {
 export function useUpdateOrderStatus() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
-			ordersService.updateStatus(id, status),
+		mutationFn: ({ id, status, delivery }: { id: string; status: OrderStatus; delivery?: OrderDeliveryInput }) =>
+			ordersService.updateStatus(id, status, delivery),
 		onSettled: () =>
 			Promise.all([
 				queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),

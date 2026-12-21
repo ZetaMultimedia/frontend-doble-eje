@@ -1,10 +1,7 @@
-import type { Order, OrderStatus } from "@/api/types";
+import type { Order } from "@/api/types";
+import { ORDER_STATUS_INFO } from "@/utils/orderStatus";
 
-export const STATUS: Record<OrderStatus, { label: string; bg: string }> = {
-	PENDING: { label: "Pago pendiente", bg: "warning" },
-	PAID: { label: "Pagado", bg: "success" },
-	CANCELLED: { label: "Cancelado", bg: "secondary" },
-};
+export const STATUS = ORDER_STATUS_INFO;
 export function customer(order: Order) {
 	const user = typeof order.user_id === "object" ? order.user_id : null;
 	if (order.source === "MANUAL" && order.customer_name) return order.customer_name;

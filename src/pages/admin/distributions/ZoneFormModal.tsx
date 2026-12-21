@@ -3,8 +3,10 @@ import { Alert, Button, Col, Form, Modal, Row } from "react-bootstrap";
 import { ApiError } from "@/api/errors";
 import { useCreateZone, useUpdateZone } from "@/api/hooks/useZones";
 import type { Zone, ZoneInput } from "@/api/types";
+import { areaToText, parseArea } from "./zoneArea";
 
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
 
 interface Props {
 	zone?: Zone | null;
@@ -18,10 +20,11 @@ export function ZoneFormModal({ zone, onClose, onSaved }: Props) {
 	const pending = create.isPending || update.isPending;
 	const [name, setName] = useState(zone?.name ?? "");
 	const [description, setDescription] = useState(zone?.description ?? "");
-	const [neighborhoods, setNeighborhoods] = useState(zone?.neighborhoods.join(", ") ?? "");
-	const [postalCodes, setPostalCodes] = useState(zone?.postalCodes.join(", ") ?? "");
+	const initialArea = areaToText(zone?.area);
+	const [areaText, setAreaText] = useState(initialArea);
+	const [color, setColor] = useState(zone?.color ?? "#c8101c");
 	const [deliveryDays, setDeliveryDays] = useState<number[]>(zone?.deliveryDays ?? []);
-	const [active, setActive] = useState(zone?.active ?? true);
+	const [active, setActive] = useState(zone?.active !== false);
 	const [error, setError] = useState<string | null>(null);
 
 	const submit = (event: FormEvent) => {
@@ -35,14 +38,22 @@ export function ZoneFormModal({ zone, onClose, onSaved }: Props) {
 			setError("Seleccioná al menos un día de entrega.");
 			return;
 		}
+		// When editing, the area is only sent if it changed.
+		const areaChanged = !zone || areaText.trim() !== initialArea.trim();
+		const area = areaChanged ? parseArea(areaText) : zone.area;
+		if (typeof area === "string") {
+			setError(area);
+			return;
+		}
 		const input: ZoneInput = {
 			name: name.trim(),
 			description: description.trim() || undefined,
-			neighborhoods: neighborhoods.split(",").map((value) => value.trim()).filter(Boolean),
-			postalCodes: postalCodes.split(",").map((value) => value.trim()).filter(Boolean),
+			area,
 			deliveryDays,
+			color,
 			active,
 		};
+		if (zone && !areaChanged) delete (input as Partial<ZoneInput>).area;
 		const options = {
 			onSuccess: () => onSaved(zone ? `Actualizaste ${input.name}.` : `Creaste ${input.name}.`),
 			onError: (cause: unknown) =>
@@ -92,26 +103,24 @@ export function ZoneFormModal({ zone, onClose, onSaved }: Props) {
 								/>
 							</Form.Group>
 						</Col>
-						<Col md={6}>
-							<Form.Group>
-								<Form.Label>Barrios</Form.Label>
+						<Col md={9}>
+							<Form.Group controlId="zone-area">
+								<Form.Label>Área (un punto por línea: latitud, longitud)</Form.Label>
 								<Form.Control
-									value={neighborhoods}
-									onChange={(event) => setNeighborhoods(event.target.value)}
-									placeholder="Centro, Alberdi, Nueva Córdoba"
+									as="textarea"
+									rows={5}
+									className="font-monospace"
+									value={areaText}
+									onChange={(event) => setAreaText(event.target.value)}
+									placeholder={"-26.8241, -65.2226\n-26.8180, -65.1950\n-26.8420, -65.1900"}
 								/>
-								<Form.Text>Separados por comas.</Form.Text>
+								<Form.Text>Mínimo 3 puntos. También podés pegar un Polygon en GeoJSON.</Form.Text>
 							</Form.Group>
 						</Col>
-						<Col md={6}>
-							<Form.Group>
-								<Form.Label>Códigos postales</Form.Label>
-								<Form.Control
-									value={postalCodes}
-									onChange={(event) => setPostalCodes(event.target.value)}
-									placeholder="5000, 5006"
-								/>
-								<Form.Text>Separados por comas.</Form.Text>
+						<Col md={3}>
+							<Form.Group controlId="zone-color">
+								<Form.Label>Color en el mapa</Form.Label>
+								<Form.Control type="color" value={color} onChange={(event) => setColor(event.target.value)} />
 							</Form.Group>
 						</Col>
 						<Col xs={12}>

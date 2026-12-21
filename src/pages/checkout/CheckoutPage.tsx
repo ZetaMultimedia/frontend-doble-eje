@@ -58,7 +58,7 @@ export function CheckoutPage() {
 		resolver: zodResolver(checkoutSchema),
 		mode: "onSubmit",
 		reValidateMode: "onChange",
-		defaultValues: { payment_method: "CASH", coupon: "" },
+		defaultValues: { payment_method: "CASH", coupon: "", delivery_address: "" },
 	});
 	const paymentMethod = useWatch({ control, name: "payment_method" });
 	const couponText = useWatch({ control, name: "coupon" });
@@ -141,7 +141,7 @@ export function CheckoutPage() {
 				uncertain.current = null;
 			}
 
-			const input = buildOrderInput(lines, values.payment_method, coupon?.code);
+			const input = buildOrderInput(lines, values.payment_method, coupon?.code, values.delivery_address || undefined);
 			// A minute of margin for the difference between this clock and the server's.
 			const attempt = { input, since: Date.now() - 60_000 };
 			try {
@@ -217,9 +217,20 @@ export function CheckoutPage() {
 						<Card className="border-0 shadow-sm mb-4">
 							<Card.Body className="p-4">
 								<h2 className="h5 mb-2">Entrega</h2>
-								<p className="text-body-secondary mb-0">
-									Después de crear el pedido te contactamos para coordinar la entrega o el retiro.
-								</p>
+								<Form.Group controlId="checkout-address">
+									<Form.Label>Dirección de entrega</Form.Label>
+									<Form.Control
+										placeholder="Calle, número, piso o depto., barrio"
+										autoComplete="street-address"
+										maxLength={500}
+										isInvalid={Boolean(errors.delivery_address)}
+										{...field("delivery_address")}
+									/>
+									<Form.Control.Feedback type="invalid">{errors.delivery_address?.message}</Form.Control.Feedback>
+									<Form.Text>
+										Opcional. Te contactamos para confirmar el día de entrega según tu zona.
+									</Form.Text>
+								</Form.Group>
 							</Card.Body>
 						</Card>
 

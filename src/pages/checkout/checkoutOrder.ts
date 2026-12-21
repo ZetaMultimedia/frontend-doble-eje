@@ -4,7 +4,12 @@ import type { CartLine } from "@/store/cart.store";
 
 // Cart lines -> POST /api/orders. Only ids and quantities travel: prices,
 // discount and total are computed again by the backend.
-export function buildOrderInput(lines: CartLine[], paymentMethod: PaymentMethod, coupon?: string): NewOrderInput {
+export function buildOrderInput(
+	lines: CartLine[],
+	paymentMethod: PaymentMethod,
+	coupon?: string,
+	deliveryAddress?: string,
+): NewOrderInput {
 	const items: NewOrderInput["items"] = [];
 	const kits: NonNullable<NewOrderInput["kits"]> = [];
 	for (const line of lines) {
@@ -12,6 +17,7 @@ export function buildOrderInput(lines: CartLine[], paymentMethod: PaymentMethod,
 			items.push({ product_id: line.productId, quantity: line.quantity });
 		} else {
 			kits.push({
+				...(line.kitId && { kit_id: line.kitId }),
 				quantity: line.quantity,
 				components: line.components.map((part) => ({ product_id: part.productId, quantity: part.quantity })),
 			});
@@ -21,6 +27,7 @@ export function buildOrderInput(lines: CartLine[], paymentMethod: PaymentMethod,
 		items,
 		...(kits.length > 0 && { kits }),
 		...(coupon && { coupon }),
+		...(deliveryAddress && { delivery_address: deliveryAddress }),
 		payment_method: paymentMethod,
 	};
 }

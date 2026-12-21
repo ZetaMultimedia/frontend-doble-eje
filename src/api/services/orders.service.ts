@@ -4,6 +4,7 @@ import type {
 	ManualOrderInput,
 	NewOrderInput,
 	Order,
+	OrderDeliveryInput,
 	OrderStatus,
 	PaymentReviewInput,
 } from "../types";
@@ -12,10 +13,11 @@ export const ordersService = {
 	create: (input: NewOrderInput) => apiFetch<Order>(ORDERS_URL, { method: "POST", body: input }),
 		createManual: (input: ManualOrderInput) =>
 		apiFetch<Order>(`${ORDERS_URL}/manual`, { method: "POST", body: input }),
-	updateStatus: (id: string, status: OrderStatus) =>
+	// Delivery data travels with the status change (the backend sets it there).
+	updateStatus: (id: string, status: OrderStatus, delivery: OrderDeliveryInput = {}) =>
 		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/status`, {
 			method: "PATCH",
-			body: { status },
+			body: { status, ...delivery },
 		}),
 	updatePayment: (id: string, input: PaymentReviewInput) =>
 		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/payment`, {

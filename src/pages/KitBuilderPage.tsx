@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Form, Row, Spinner } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import { useKitCompatibility, useValidateKit } from "@/api/hooks/useKits";
+import { kitErrorMessage } from "@/api/services/kits.service";
 import { useCategories } from "@/api/hooks/useCategories";
 import { useProducts } from "@/api/hooks/useProducts";
 import type { Product } from "@/api/types";
@@ -17,6 +18,13 @@ function categoryId(product: Product) {
 		: product.category_id;
 }
 
+// Compatible products are grouped by their subcategory.
+function subcategoryOf(product: Product) {
+	const sub = product.subcategory_id;
+	if (sub && typeof sub === "object") return sub._id;
+	return sub ?? categoryId(product);
+}
+
 function parentId(category: { parent_id?: string | null }) {
 	return category.parent_id ?? null;
 }
@@ -24,7 +32,8 @@ function parentId(category: { parent_id?: string | null }) {
 export function KitBuilderPage() {
 	const navigate = useNavigate();
 	const addKit = useCartStore((state) => state.addKit);
-	const products = useProducts({ page: 1, limit: 100, sort: "name" });
+	// The backend lists up to 50 products per page.
+	const products = useProducts({ page: 1, limit: 50, sort: "name" });
 	const categories = useCategories();
 	const activeProducts = useMemo(
 		() => (products.data?.items ?? []).filter((product) => product.active && product.stock > 0),
@@ -32,7 +41,11 @@ export function KitBuilderPage() {
 	);
 	const [initialId, setInitialId] = useState("");
 	const initial = activeProducts.find((product) => product._id === initialId);
-	const compatibility = useKitCompatibility(initialId || undefined);
+	// A base can belong to more than one kit: the customer picks which.
+	const [chosenKitId, setChosenKitId] = useState("");
+	const compatibility = useKitCompatibility(initialId || undefined, chosenKitId || undefined);
+	const kits = compatibility.data?.kits ?? [];
+	const kitId = chosenKitId || kits[0]?._id;
 	const validateKit = useValidateKit();
 	const [quantities, setQuantities] = useState<Record<string, number>>({});
 	const [validationMessage, setValidationMessage] = useState<string | null>(null);
@@ -47,11 +60,15 @@ export function KitBuilderPage() {
 
 	const compatibleProducts = useMemo(
 		() =>
-			activeProducts.filter((product) => {
-				const id = categoryId(product);
-				return Boolean(id && compatibleSubcategories.some((category) => category._id === id));
-			}),
-		[activeProducts, compatibleSubcategories],
+			(compatibility.data?.items ?? []).filter(
+				(product) => product.active !== false && product.stock > 0 && product._id !== initialId,
+			),
+		[compatibility.data?.items, initialId],
+	);
+	// Every product shown on the page, for prices and names in the summary.
+	const productById = useMemo(
+		() => new Map([...activeProducts, ...compatibleProducts].map((product) => [product._id, product])),
+		[activeProducts, compatibleProducts],
 	);
 
 	const selectedComponents = compatibleProducts
@@ -65,16 +82,11 @@ export function KitBuilderPage() {
 		? [{ productId: initial._id, quantity: 1 }, ...selectedComponents]
 		: [];
 
-	const currency = allComponents.length
-		? activeProducts.find((product) => product._id === allComponents[0]?.productId)?.currency
-		: undefined;
+	const currency = allComponents.length ? productById.get(allComponents[0]!.productId)?.currency : undefined;
 	const mixedCurrency =
-		currency && allComponents.some((part) => {
-			const product = activeProducts.find((item) => item._id === part.productId);
-			return product?.currency !== currency;
-		});
+		currency && allComponents.some((part) => productById.get(part.productId)?.currency !== currency);
 	const total = allComponents.reduce((sum, part) => {
-		const product = activeProducts.find((item) => item._id === part.productId);
+		const product = productById.get(part.productId);
 		return sum + (product ? product.price * part.quantity : 0);
 	}, 0);
 
@@ -92,28 +104,25 @@ export function KitBuilderPage() {
 			setValidationMessage("Elegí al menos un componente compatible.");
 			return;
 		}
+		if (!kitId) {
+			setValidationMessage("Este producto no forma parte de ningún kit.");
+			return;
+		}
 		try {
 			const result = await validateKit.mutateAsync({
-				productId: initial._id,
-				product_id: initial._id,
+				kit_id: kitId,
 				quantity: 1,
 				components: allComponents.map((part) => ({
 					product_id: part.productId,
 					quantity: part.quantity,
 				})),
 			});
-			if (result.valid === false || result.invalid === true) {
-				setValidationMessage(result.message ?? result.reason ?? "El kit no cumple las reglas actuales.");
+			if (result.valid === false) {
+				setValidationMessage(kitErrorMessage(result));
 				return;
 			}
-			const id = addKit(
-				{
-					name: `Kit ${initial.name}`,
-					components: allComponents,
-					ruleRevision: result.ruleRevision ?? result.rule_revision ?? compatibility.data?.ruleRevision,
-				},
-				1,
-			);
+			const kitName = kits.find((kit) => kit._id === kitId)?.name;
+			const id = addKit({ name: kitName ?? `Kit ${initial.name}`, kitId, components: allComponents }, 1);
 			if (id) navigate(PATHS.cart);
 		} catch (error) {
 			setValidationMessage(
@@ -154,6 +163,7 @@ export function KitBuilderPage() {
 								value={initialId}
 								onChange={(event) => {
 									setInitialId(event.target.value);
+									setChosenKitId("");
 									setQuantities({});
 									setValidationMessage(null);
 								}}
@@ -178,6 +188,29 @@ export function KitBuilderPage() {
 									No pudimos cargar las compatibilidades del producto.
 								</Alert>
 							)}
+							{initial && compatibility.isSuccess && kits.length === 0 && (
+								<Alert variant="info" className="mt-3 mb-0">
+									Este producto no forma parte de ningún kit. Elegí otra base.
+								</Alert>
+							)}
+							{kits.length > 1 && (
+								<Form.Select
+									className="mt-3"
+									aria-label="Kit"
+									value={kitId ?? ""}
+									onChange={(event) => {
+										setChosenKitId(event.target.value);
+										setQuantities({});
+										setValidationMessage(null);
+									}}
+								>
+									{kits.map((kit) => (
+										<option key={kit._id} value={kit._id}>
+											{kit.name}
+										</option>
+									))}
+								</Form.Select>
+							)}
 						</section>
 
 						<section className="kit-panel" aria-labelledby="kit-components-title">
@@ -201,7 +234,7 @@ export function KitBuilderPage() {
 							)}
 
 							{initial && compatibleSubcategories.map((subcategory) => {
-								const items = compatibleProducts.filter((product) => categoryId(product) === subcategory._id);
+								const items = compatibleProducts.filter((product) => subcategoryOf(product) === subcategory._id);
 								return (
 									<div className="kit-subcategory" key={subcategory._id}>
 										<div className="kit-subcategory__title">
@@ -281,7 +314,7 @@ export function KitBuilderPage() {
 									</div>
 								)}
 								{selectedComponents.map((part) => {
-									const product = activeProducts.find((item) => item._id === part.productId)!;
+									const product = productById.get(part.productId)!;
 									return (
 										<div className="kit-summary__line" key={part.productId}>
 											<span>{product.name}</span>
@@ -315,6 +348,7 @@ export function KitBuilderPage() {
 									className="w-100 mt-3"
 									disabled={
 										!initial ||
+										!kitId ||
 										selectedComponents.length === 0 ||
 										mixedCurrency ||
 										validateKit.isPending ||

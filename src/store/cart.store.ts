@@ -29,6 +29,9 @@ export interface CartKitLine {
 	name: string;
 	components: CartKitComponent[];
 	quantity: number;
+	// The kit whose rules it follows. Lines saved before kits had an id have
+	// none and must be built again: the backend rejects them.
+	kitId?: string;
 	ruleRevision?: string;
 }
 
@@ -43,6 +46,7 @@ interface AddProductOptions {
 
 interface NewKit {
 	name?: string;
+	kitId: string;
 	components: CartKitComponent[];
 	ruleRevision?: string;
 }
@@ -109,7 +113,7 @@ export const useCartStore = create<CartState>()(
 				return added;
 			},
 
-			addKit: ({ name = "Kit personalizado", components, ruleRevision }, quantity = 1) => {
+			addKit: ({ name = "Kit personalizado", kitId, components, ruleRevision }, quantity = 1) => {
 				const id = newKitId();
 				const parts = components
 					.map((component) => ({ ...component, quantity: whole(component.quantity) }))
@@ -118,7 +122,7 @@ export const useCartStore = create<CartState>()(
 				set((state) => ({
 					lines: [
 						...state.lines,
-						{ id, type: "kit", name, components: parts, quantity: Math.max(whole(quantity), 1), ruleRevision },
+						{ id, type: "kit", name, kitId, components: parts, quantity: Math.max(whole(quantity), 1), ruleRevision },
 					],
 				}));
 				return id;
