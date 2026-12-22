@@ -8,6 +8,7 @@ import type { Product } from "@/api/types";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { productDetailPath } from "@/router/paths";
 import { formatPrice, productCategoryName } from "@/utils/format";
+import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { ConfirmModal } from "./ConfirmModal";
 import { ProductFormModal } from "./ProductFormModal";
 
@@ -28,6 +29,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 	const [page, setPage] = useState(1);
 	const [form, setForm] = useState<FormState>(null);
 	const [toDelete, setToDelete] = useState<Product | null>(null);
+	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 	const debouncedSearch = useDebouncedValue(search.trim());
 
 	const products = useProducts({
@@ -101,6 +103,29 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 		});
 	};
 
+	const runBulkStatus = async (active: boolean) => {
+		try {
+			for (const id of selectedIds) {
+				await updateProduct.mutateAsync({ id, changes: { active } });
+			}
+			onNotice(`${selectedIds.length} producto(s) ${active ? "activado(s)" : "desactivado(s)"}.`);
+			setSelectedIds([]);
+		} catch (error) {
+			onNotice(`No se pudo actualizar la selección: ${errorMessage(error)}`);
+		}
+	};
+
+	const runBulkDelete = async () => {
+		if (!window.confirm(`¿Eliminar ${selectedIds.length} producto(s)?`)) return;
+		try {
+			for (const id of selectedIds) await deleteProduct.mutateAsync(id);
+			onNotice(`${selectedIds.length} producto(s) eliminado(s).`);
+			setSelectedIds([]);
+		} catch (error) {
+			onNotice(`No se pudo eliminar la selección: ${errorMessage(error)}`);
+		}
+	};
+
 	// If a filter or a deletion leaves the current page empty, go back one.
 	if (data && page > 1 && data.items.length === 0 && data.totalPages > 0 && page > data.totalPages) {
 		setPage(data.totalPages);
@@ -108,6 +133,15 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 
 	return (
 		<>
+			<AdminActionToolbar
+				selectedCount={selectedIds.length}
+				onClear={() => setSelectedIds([])}
+				actions={[
+					{ label: "Activar", variant: "outline-success", onClick: () => void runBulkStatus(true) },
+					{ label: "Desactivar", variant: "outline-secondary", onClick: () => void runBulkStatus(false) },
+					{ label: "Eliminar", variant: "outline-danger", onClick: () => void runBulkDelete() },
+				]}
+			/>
 			<Row className="g-2 align-items-end mb-3">
 				<Col xs={12} md={5}>
 					<Form.Group controlId="admin-products-search">
@@ -198,6 +232,15 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 						<Table responsive hover className="align-middle">
 							<thead>
 								<tr>
+									<th scope="col">
+										<Form.Check
+											aria-label="Seleccionar todos los productos de la página"
+											checked={data.items.length > 0 && data.items.every((product) => selectedIds.includes(product._id))}
+											onChange={(event) =>
+												setSelectedIds(event.target.checked ? data.items.map((product) => product._id) : [])
+											}
+										/>
+									</th>
 									<th scope="col" className="visually-hidden">
 										Imagen
 									</th>
@@ -217,6 +260,19 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 							<tbody>
 								{data.items.map((product) => (
 									<tr key={product._id}>
+										<td>
+											<Form.Check
+												aria-label={`Seleccionar ${product.name}`}
+												checked={selectedIds.includes(product._id)}
+												onChange={(event) =>
+													setSelectedIds((current) =>
+														event.target.checked
+															? [...new Set([...current, product._id])]
+															: current.filter((id) => id !== product._id),
+													)
+												}
+											/>
+										</td>
 										<td style={{ width: 64 }}>
 											{product.images[0] ? (
 												<img
