@@ -16,6 +16,9 @@ export const categoriesService = {
 	update: (id: string, changes: Partial<CategoryInput>) =>
 		apiFetchData<Category>(`/categories/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
 	// 409 when the category still has products: deactivate it instead.
-	remove: (id: string) =>
-		apiFetch<{ message: string }>(`/categories/${encodeURIComponent(id)}`, { method: "DELETE" }),
+	remove: (id: string, password: string) =>
+		apiFetch<{ message: string }>(`/categories/${encodeURIComponent(id)}`, {
+			method: "DELETE",
+			body: { password },
+		}),
 };

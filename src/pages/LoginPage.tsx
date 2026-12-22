@@ -13,6 +13,7 @@ import { useAuthStore } from "@/store/auth.store";
 const loginSchema = z.object({
 	email: z.string().trim().min(1, "Ingresá tu email").email("Ingresá un email válido"),
 	password: z.string().min(1, "Ingresá tu contraseña"),
+	rememberMe: z.boolean(),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -60,14 +61,14 @@ export function LoginPage() {
 		// email error while clicking the button, move it down and lose the click.
 		mode: "onSubmit",
 		reValidateMode: "onChange",
-		defaultValues: { email: "", password: "" },
+		defaultValues: { email: "", password: "", rememberMe: false },
 	});
 
-	const onSubmit = handleSubmit(async ({ email, password }) => {
+	const onSubmit = handleSubmit(async ({ email, password, rememberMe }) => {
 		setFormError(null);
 		try {
 			// The backend answers with the user, the same data as GET /auth/me.
-			const user = await login({ email, password });
+			const user = await login({ email, password, rememberMe });
 			redirectAfterLogin(user);
 		} catch (error) {
 			setFormError(loginErrorMessage(error));
@@ -135,6 +136,14 @@ export function LoginPage() {
 										</Form.Control.Feedback>
 									</InputGroup>
 								</Form.Group>
+
+								<Form.Check
+									type="checkbox"
+									id="login-remember-me"
+									label="Recordarme en este dispositivo"
+									className="mt-3"
+									{...field("rememberMe")}
+								/>
 
 								<Button
 									type="submit"
