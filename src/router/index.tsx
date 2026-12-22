@@ -26,6 +26,7 @@ import { AdminUsersPage } from "@/pages/admin/AdminUsersPage";
 import { AdminPaymentsPage } from "@/pages/admin/AdminPaymentsPage";
 import { KitBuilderPage } from "@/pages/KitBuilderPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
+import { AdminFeatureAccessPage } from "@/pages/admin/AdminFeatureAccessPage";
 
 export const router = createBrowserRouter([
 	{
@@ -77,6 +78,7 @@ export const router = createBrowserRouter([
 							{ path: PATHS.adminOrders, element: <AdminOrdersPage /> },
 							{ path: PATHS.adminPayments, element: <AdminPaymentsPage /> },
 							{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
+							{ path: PATHS.adminFeatureAccess, element: <AdminFeatureAccessPage /> },
 							{ path: PATHS.adminInquiries, element: <AdminInquiriesPage /> },
 							{
 								path: PATHS.adminUsers,

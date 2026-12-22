@@ -1,6 +1,6 @@
 // Response types of the backend API.
 
-export type UserRole = "MASTER_ADMIN" | "ADMIN" | "CLIENT";
+export type UserRole = "MASTER_ADMIN" | "ADMIN" | "CLIENT" | "DRIVER" | "CONTRACTOR";
 export type Currency = "ARS" | "USD";
 
 export interface AuthUser {
@@ -24,6 +24,25 @@ export interface UserListParams {
 	search?: string;
 	role?: UserRole;
 	active?: boolean;
+}
+
+export type FeatureAvailability = "ACTIVE" | "UNDER_CONSTRUCTION" | "DISABLED";
+
+export interface FeatureRolePermission {
+	role: UserRole;
+	actions: string[];
+}
+
+export interface FeatureAccess {
+	featureKey: string;
+	availability: FeatureAvailability;
+	permissions: Partial<Record<UserRole, string[]>>;
+	updatedAt: string;
+	createdAt: string;
+}
+
+export interface FeatureAccessListResponse {
+	features: FeatureAccess[];
 }
 
 export interface CreateUserInput {

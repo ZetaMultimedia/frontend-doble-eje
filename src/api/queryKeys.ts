@@ -51,4 +51,8 @@ export const queryKeys = {
 		all: ["notifications"] as const,
 		mine: (page = 1, limit = 20) => ["notifications", "mine", { page, limit }] as const,
 	},
+	featureAccess: {
+		all: ["feature-access"] as const,
+		list: ["feature-access", "list"] as const,
+	},
 };
