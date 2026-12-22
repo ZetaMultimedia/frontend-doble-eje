@@ -14,6 +14,7 @@ export interface Coupon {
 	startsAt?: string | null;
 	expiration: string;
 	active: boolean;
+	pendingDeletion?: boolean;
 	// Límite de usos; false = ilimitado.
 	uses: number | false;
 	usedCount: number;
@@ -78,6 +79,11 @@ export const couponsService = {
 		apiFetch<Coupon>(`/coupons/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
 	impact: (id: string, signal?: AbortSignal) =>
 		apiFetch<CouponImpact>(`/coupons/${encodeURIComponent(id)}/impact`, { signal }),
+	remove: (id: string, password: string) =>
+		apiFetch<{ message: string }>(`/coupons/${encodeURIComponent(id)}`, {
+			method: "DELETE",
+			body: { password },
+		}),
 	// Lo usan el carrito y el checkout: productos sueltos y/o kits con sus componentes.
 	validate: (code: string, cart: CouponCart) =>
 		apiFetch<CouponValidation>("/coupons/validate", { method: "POST", body: { code, ...cart } }),

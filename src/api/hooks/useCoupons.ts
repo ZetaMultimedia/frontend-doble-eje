@@ -52,6 +52,14 @@ export function useUpdateCoupon() {
 	});
 }
 
+export function useDeleteCoupon() {
+	const invalidate = useInvalidateCoupons();
+	return useMutation({
+		mutationFn: ({ id, password }: { id: string; password: string }) => couponsService.remove(id, password),
+		onSuccess: invalidate,
+	});
+}
+
 // Para el carrito y el checkout: devuelve el descuento calculado por el backend.
 export function useValidateCoupon() {
 	return useMutation({

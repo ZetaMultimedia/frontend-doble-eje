@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Container, Form, Pagination, Placeholder, Table }
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "@/api/errors";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
-import { useCoupons, useUpdateCoupon } from "@/api/hooks/useCoupons";
+import { useCoupons, useDeleteCoupon, useUpdateCoupon } from "@/api/hooks/useCoupons";
 import type { Coupon } from "@/api/services/coupons.service";
 import { ConfirmModal } from "./catalog/ConfirmModal";
 import { CouponFormModal } from "./coupons/CouponFormModal";
@@ -23,12 +23,15 @@ export function AdminCouponsPage() {
 	const [editing, setEditing] = useState<Coupon | null>(null);
 	const [creating, setCreating] = useState(searchParams.get("nuevo") === "1");
 	const [toDeactivate, setToDeactivate] = useState<Coupon | null>(null);
+	const [toDelete, setToDelete] = useState<Coupon | null>(null);
+	const [deletePassword, setDeletePassword] = useState("");
 	const [impactOf, setImpactOf] = useState<Coupon | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
 	const coupons = useCoupons({ page, limit: PAGE_SIZE });
 	const update = useUpdateCoupon();
+	const remove = useDeleteCoupon();
 	const data = coupons.data;
 
 	const prefill = {
@@ -65,6 +68,20 @@ export function AdminCouponsPage() {
 		} catch (error) {
 			setNotice(`No se pudo cambiar la selección: ${errorMessage(error)}`);
 		}
+	};
+
+	const confirmDelete = () => {
+		if (!toDelete || !deletePassword) return;
+		remove.mutate(
+			{ id: toDelete._id, password: deletePassword },
+			{
+				onSuccess: (result) => {
+					setNotice(result.message);
+					setToDelete(null);
+					setDeletePassword("");
+				},
+			},
+		);
 	};
 
 	return (
@@ -181,9 +198,22 @@ export function AdminCouponsPage() {
 													Desactivar
 												</Button>
 											) : (
-												<Button size="sm" variant="outline-secondary" disabled={update.isPending} onClick={() => setActive(c, true)}>
-													Activar
-												</Button>
+												<>
+													<Button size="sm" variant="outline-secondary" className="me-1" disabled={update.isPending} onClick={() => setActive(c, true)}>
+														Activar
+													</Button>
+													<Button
+														size="sm"
+														variant="outline-danger"
+														onClick={() => {
+															remove.reset();
+															setDeletePassword("");
+															setToDelete(c);
+														}}
+													>
+														Eliminar definitivamente
+													</Button>
+												</>
 											)}
 										</td>
 									</tr>
@@ -231,6 +261,38 @@ export function AdminCouponsPage() {
 			>
 				¿Seguro que querés desactivar <strong>{toDeactivate?.name}</strong>? Los clientes dejarán de poder usarlo, pero
 				los pedidos que ya lo usaron se conservan. Podés volver a activarlo cuando quieras.
+			</ConfirmModal>
+
+			<ConfirmModal
+				show={Boolean(toDelete)}
+				title="Eliminar promoción definitivamente"
+				confirmLabel="Eliminar definitivamente"
+				pending={remove.isPending}
+				error={remove.isError ? errorMessage(remove.error) : null}
+				onConfirm={confirmDelete}
+				onCancel={() => {
+					remove.reset();
+					setToDelete(null);
+					setDeletePassword("");
+				}}
+			>
+				<p>
+					Esta acción no se puede deshacer. Si tiene pedidos asociados, quedará oculta y pendiente de mantenimiento.
+				</p>
+				<p>
+					<strong>{toDelete?.name}</strong>
+				</p>
+				<Form.Group controlId="coupon-delete-password">
+					<Form.Label>Confirmá tu contraseña de administrador</Form.Label>
+					<Form.Control
+						type="password"
+						autoComplete="current-password"
+						value={deletePassword}
+						onChange={(event) => setDeletePassword(event.target.value)}
+						minLength={8}
+						maxLength={72}
+					/>
+				</Form.Group>
 			</ConfirmModal>
 		</Container>
 	);
