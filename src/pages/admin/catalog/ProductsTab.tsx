@@ -57,6 +57,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 	);
 	const { search, pageSize, sort, category } = preferences;
 	const [page, setPage] = useState(1);
+	const [binView, setBinView] = useState(false);
 	const [form, setForm] = useState<FormState>(null);
 	const [toDelete, setToDelete] = useState<Product | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -73,6 +74,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 		category: category || undefined,
 		sort,
 		includeInactive: true,
+		inactiveOnly: binView,
 	});
 	const categories = useCategories({ includeInactive: true });
 	const createCategory = useCreateCategory();
@@ -230,6 +232,14 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 
 	return (
 		<>
+			<div className="d-flex gap-2 mb-3" role="group" aria-label="Vista del catálogo">
+				<Button variant={!binView ? "primary" : "outline-primary"} onClick={() => { setBinView(false); setPage(1); }}>
+					Catálogo
+				</Button>
+				<Button variant={binView ? "secondary" : "outline-secondary"} onClick={() => { setBinView(true); setPage(1); }}>
+					Papelera
+				</Button>
+			</div>
 			<AdminActionToolbar
 				selectedCount={selectedIds.length}
 				onClear={() => setSelectedIds([])}
