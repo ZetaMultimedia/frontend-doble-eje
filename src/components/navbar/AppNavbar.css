@@ -482,6 +482,27 @@
   text-align: center;
 }
 
+.navbar-doble__notification-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.navbar-doble__notification-count {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--de-red);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
 /* Bottom bar / drawer */
 .navbar-doble__bottombar {
   background: var(--de-bottombar-bg);

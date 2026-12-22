@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { PATHS, catalogSearchPath } from "@/router/paths";
 import { ADMIN_ROLES, useAuthStore } from "@/store/auth.store";
 import { selectCartCount, useCartStore } from "@/store/cart.store";
+import { useMyNotifications } from "@/api/hooks/useNotifications";
 import { BottomBar } from "./BottomBar";
 import { MainBar } from "./MainBar";
 import { TopBar } from "./TopBar";
@@ -18,6 +19,7 @@ const NAV_HREFS = {
   account: PATHS.purchases,
   login: PATHS.login,
   purchases: PATHS.purchases,
+  notifications: PATHS.notifications,
   admin: PATHS.admin,
   adminUsers: PATHS.adminUsers,
   favorites: "#",
@@ -44,6 +46,8 @@ export function AppNavbar() {
   const isMasterAdmin = user?.role === "MASTER_ADMIN";
 
   const cartCount = useCartStore(selectCartCount);
+  const notifications = useMyNotifications(1, 1);
+  const unreadNotifications = notifications.data?.unread ?? 0;
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -90,6 +94,7 @@ export function AppNavbar() {
       />
       <MainBar
         cartCount={cartCount}
+        unreadNotifications={unreadNotifications}
         onSearch={handleSearch}
         hrefs={NAV_HREFS}
         menuOpen={menuOpen}
@@ -103,6 +108,7 @@ export function AppNavbar() {
       />
       <BottomBar
         hrefs={NAV_HREFS}
+        unreadNotifications={unreadNotifications}
         isOpen={menuOpen}
         onNavigate={closeMenu}
         theme={theme}
