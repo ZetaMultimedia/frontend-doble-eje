@@ -71,6 +71,7 @@ export function AdminLayout() {
 		.slice(0, 2)
 		.toUpperCase();
 	const handleLogout = async () => {
+		if (!window.confirm("¿Querés cerrar sesión?")) return;
 		await logout();
 		navigate(PATHS.home);
 	};
