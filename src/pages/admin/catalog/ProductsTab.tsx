@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Badge, Button, Col, Form, Pagination, Row, Spinner, Table } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { ApiError } from "@/api/errors";
 import { useCategories, useCreateCategory, useUpdateCategory } from "@/api/hooks/useCategories";
-import { useDeleteProduct, useProducts, useUpdateProduct } from "@/api/hooks/useProducts";
+import { useCreateProduct, useDeleteProduct, useProducts, useUpdateProduct } from "@/api/hooks/useProducts";
 import type { Product } from "@/api/types";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { productDetailPath } from "@/router/paths";
 import { formatPrice, productCategoryName } from "@/utils/format";
+import { parseCatalogImport, toProductInput } from "@/utils/catalogImport";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { ConfirmModal } from "./ConfirmModal";
 import { ProductFormModal } from "./ProductFormModal";
@@ -45,7 +46,10 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 	const updateCategory = useUpdateCategory();
 	const deleteProduct = useDeleteProduct();
 	const updateProduct = useUpdateProduct();
+	const createProduct = useCreateProduct();
 	const [preparingCreate, setPreparingCreate] = useState(false);
+	const [importingCatalog, setImportingCatalog] = useState(false);
+	const catalogImportInput = useRef<HTMLInputElement | null>(null);
 
 	const data = products.data;
 	const filtering = Boolean(debouncedSearch || category);
@@ -126,6 +130,42 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 		}
 	};
 
+	const importCatalog = async (file?: File) => {
+		if (!file) return;
+		setImportingCatalog(true);
+		try {
+			if (file.size > 10 * 1024 * 1024) throw new Error("El archivo no puede superar los 10 MB.");
+			const rows = parseCatalogImport(await file.text(), file.name);
+			if (rows.length > 500) throw new Error("La importación está limitada a 500 productos.");
+			const existingCategories = categories.data ?? (await categories.refetch()).data ?? [];
+			const categoryIds = new Map(existingCategories.map((item) => [item.name.trim().toLowerCase(), item._id]));
+			for (const categoryName of [...new Set(rows.map((row) => row.category))]) {
+				const key = categoryName.trim().toLowerCase();
+				if (!categoryIds.has(key)) {
+					const created = await createCategory.mutateAsync({
+						name: categoryName.trim(),
+						description: "Importada desde catálogo",
+						isActive: true,
+					});
+					categoryIds.set(key, created._id);
+				}
+			}
+			for (const row of rows) {
+				const categoryId = categoryIds.get(row.category.trim().toLowerCase());
+				if (!categoryId) throw new Error(`No se pudo resolver la categoría "${row.category}".`);
+				await createProduct.mutateAsync(toProductInput(row, categoryId));
+			}
+			onNotice(`Importaste ${rows.length} producto(s) y sus categorías faltantes.`);
+			await categories.refetch();
+			await products.refetch();
+		} catch (error) {
+			onNotice(`No se pudo importar el catálogo: ${errorMessage(error)}`);
+		} finally {
+			setImportingCatalog(false);
+			if (catalogImportInput.current) catalogImportInput.current.value = "";
+		}
+	};
+
 	// If a filter or a deletion leaves the current page empty, go back one.
 	if (data && page > 1 && data.items.length === 0 && data.totalPages > 0 && page > data.totalPages) {
 		setPage(data.totalPages);
@@ -143,6 +183,14 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 				]}
 			/>
 			<Row className="g-2 align-items-end mb-3">
+				<input
+					ref={catalogImportInput}
+					type="file"
+					accept=".csv,.json,.xml,text/csv,application/json,application/xml,text/xml"
+					className="visually-hidden"
+					aria-label="Importar catálogo"
+					onChange={(event) => void importCatalog(event.currentTarget.files?.[0])}
+				/>
 				<Col xs={12} md={5}>
 					<Form.Group controlId="admin-products-search">
 						<Form.Label className="small text-body-secondary mb-1">Buscar</Form.Label>
@@ -179,9 +227,18 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 					</Form.Group>
 				</Col>
 				<Col xs={12} sm={5} md={3} className="d-grid">
-					<Button variant="primary" onClick={() => void openCreateProduct()} disabled={preparingCreate}>
-						{preparingCreate ? "Preparando categoría…" : "Nuevo producto"}
-					</Button>
+					<div className="d-flex gap-2">
+						<Button
+							variant="outline-primary"
+							onClick={() => catalogImportInput.current?.click()}
+							disabled={importingCatalog}
+						>
+							{importingCatalog ? "Importando…" : "Importar"}
+						</Button>
+						<Button variant="primary" onClick={() => void openCreateProduct()} disabled={preparingCreate || importingCatalog}>
+							{preparingCreate ? "Preparando categoría…" : "Nuevo producto"}
+						</Button>
+					</div>
 				</Col>
 			</Row>
 
