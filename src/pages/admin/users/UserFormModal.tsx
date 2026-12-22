@@ -12,7 +12,7 @@ const createSchema = z.object({
 	lastname: z.string().trim().min(1, "Ingresá el apellido"),
 	email: z.string().trim().email("Ingresá un email válido"),
 	password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
-	role: z.enum(["MASTER_ADMIN", "ADMIN", "CLIENT"]),
+	role: z.enum(["MASTER_ADMIN", "ADMIN", "CLIENT", "DRIVER", "CONTRACTOR"]),
 	active: z.boolean(),
 });
 
@@ -138,6 +138,8 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
 									<option value="CLIENT">Cliente</option>
 									<option value="ADMIN">Admin</option>
 									<option value="MASTER_ADMIN">Master Admin</option>
+									<option value="DRIVER">Chofer</option>
+									<option value="CONTRACTOR">Contratista</option>
 								</Form.Select>
 							</Form.Group>
 						</Col>

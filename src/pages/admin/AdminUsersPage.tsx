@@ -12,6 +12,8 @@ const ROLE_LABEL: Record<UserRole, string> = {
 	MASTER_ADMIN: "Master Admin",
 	ADMIN: "Admin",
 	CLIENT: "Cliente",
+	DRIVER: "Chofer",
+	CONTRACTOR: "Contratista",
 };
 
 const userIdOf = (user: AdminUser) => user._id ?? user.id;
