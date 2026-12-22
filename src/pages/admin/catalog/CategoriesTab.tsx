@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Spinner, Table } from "react-bootstrap";
+import { Alert, Badge, Button, Form, Spinner, Table } from "react-bootstrap";
 import { ApiError } from "@/api/errors";
 import { useCategories, useDeleteCategory, useUpdateCategory } from "@/api/hooks/useCategories";
 import type { Category } from "@/api/types";
+import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { CategoryFormModal } from "./CategoryFormModal";
 import { ConfirmModal } from "./ConfirmModal";
 
@@ -21,6 +22,7 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 	const deleteCategory = useDeleteCategory();
 	const [form, setForm] = useState<FormState>(null);
 	const [toDelete, setToDelete] = useState<Category | null>(null);
+	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
 	const toggleActive = (category: Category) => {
 		const isActive = !category.isActive;
@@ -48,8 +50,40 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 		});
 	};
 
+	const runBulkStatus = async (isActive: boolean) => {
+		try {
+			for (const id of selectedIds) {
+				await updateCategory.mutateAsync({ id, changes: { isActive } });
+			}
+			onNotice(`${selectedIds.length} categoría(s) ${isActive ? "activada(s)" : "desactivada(s)"}.`);
+			setSelectedIds([]);
+		} catch (error) {
+			onNotice(`No se pudo actualizar la selección: ${errorMessage(error)}`);
+		}
+	};
+
+	const runBulkDelete = async () => {
+		if (!window.confirm(`¿Eliminar ${selectedIds.length} categoría(s)?`)) return;
+		try {
+			for (const id of selectedIds) await deleteCategory.mutateAsync(id);
+			onNotice(`${selectedIds.length} categoría(s) eliminada(s).`);
+			setSelectedIds([]);
+		} catch (error) {
+			onNotice(`No se pudo eliminar la selección: ${errorMessage(error)}`);
+		}
+	};
+
 	return (
 		<>
+			<AdminActionToolbar
+				selectedCount={selectedIds.length}
+				onClear={() => setSelectedIds([])}
+				actions={[
+					{ label: "Activar", variant: "outline-success", onClick: () => void runBulkStatus(true) },
+					{ label: "Desactivar", variant: "outline-secondary", onClick: () => void runBulkStatus(false) },
+					{ label: "Eliminar", variant: "outline-danger", onClick: () => void runBulkDelete() },
+				]}
+			/>
 			<div className="d-flex flex-wrap align-items-center gap-2 mb-3">
 				<p className="small text-body-secondary mb-0 me-auto">
 					Las categorías inactivas no se muestran en la tienda ni se pueden elegir en productos nuevos.
@@ -85,6 +119,15 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 				<Table responsive hover className="align-middle">
 					<thead>
 						<tr>
+							<th scope="col">
+								<Form.Check
+									aria-label="Seleccionar todas las categorías"
+									checked={categories.data.length > 0 && categories.data.every((category) => selectedIds.includes(category._id))}
+									onChange={(event) =>
+										setSelectedIds(event.target.checked ? categories.data.map((category) => category._id) : [])
+									}
+								/>
+							</th>
 							<th scope="col">Nombre</th>
 							<th scope="col">Descripción</th>
 							<th scope="col">Estado</th>
@@ -96,6 +139,19 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 					<tbody>
 						{categories.data.map((category) => (
 							<tr key={category._id}>
+								<td>
+									<Form.Check
+										aria-label={`Seleccionar ${category.name}`}
+										checked={selectedIds.includes(category._id)}
+										onChange={(event) =>
+											setSelectedIds((current) =>
+												event.target.checked
+													? [...new Set([...current, category._id])]
+													: current.filter((id) => id !== category._id),
+											)
+										}
+									/>
+								</td>
 								<td className="fw-semibold">{category.name}</td>
 								<td className="text-body-secondary small">{category.description || "—"}</td>
 								<td>
