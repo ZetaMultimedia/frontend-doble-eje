@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Container, Pagination, Placeholder, Table } from "react-bootstrap";
+import { Alert, Badge, Button, Container, Form, Pagination, Placeholder, Table } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "@/api/errors";
+import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { useCoupons, useUpdateCoupon } from "@/api/hooks/useCoupons";
 import type { Coupon } from "@/api/services/coupons.service";
 import { ConfirmModal } from "./catalog/ConfirmModal";
@@ -24,6 +25,7 @@ export function AdminCouponsPage() {
 	const [toDeactivate, setToDeactivate] = useState<Coupon | null>(null);
 	const [impactOf, setImpactOf] = useState<Coupon | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
+	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
 	const coupons = useCoupons({ page, limit: PAGE_SIZE });
 	const update = useUpdateCoupon();
@@ -53,6 +55,18 @@ export function AdminCouponsPage() {
 			},
 		);
 
+	const runBulkActive = async (active: boolean) => {
+		try {
+			for (const id of selectedIds) {
+				await update.mutateAsync({ id, changes: { active } });
+			}
+			setNotice(`${selectedIds.length} promoción(es) ${active ? "activada(s)" : "desactivada(s)"}.`);
+			setSelectedIds([]);
+		} catch (error) {
+			setNotice(`No se pudo cambiar la selección: ${errorMessage(error)}`);
+		}
+	};
+
 	return (
 		<Container className="py-4">
 			<div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -65,6 +79,15 @@ export function AdminCouponsPage() {
 					{notice}
 				</Alert>
 			)}
+
+			<AdminActionToolbar
+				selectedCount={selectedIds.length}
+				onClear={() => setSelectedIds([])}
+				actions={[
+					{ label: "Activar", variant: "outline-success", onClick: () => void runBulkActive(true) },
+					{ label: "Desactivar", variant: "outline-secondary", onClick: () => void runBulkActive(false) },
+				]}
+			/>
 
 			{coupons.isError && (
 				<Alert variant="danger" role="alert">
@@ -94,6 +117,15 @@ export function AdminCouponsPage() {
 					<Table hover className="align-middle">
 						<thead>
 							<tr>
+								<th scope="col">
+									<Form.Check
+										aria-label="Seleccionar todas las promociones"
+										checked={data.items.length > 0 && data.items.every((coupon) => selectedIds.includes(coupon._id))}
+										onChange={(event) =>
+											setSelectedIds(event.target.checked ? data.items.map((coupon) => coupon._id) : [])
+										}
+									/>
+								</th>
 								<th>Código</th>
 								<th>Descuento</th>
 								<th>Condiciones</th>
@@ -107,7 +139,20 @@ export function AdminCouponsPage() {
 							{data.items.map((c) => {
 								const status = STATUS_LABEL[getCouponStatus(c)];
 								return (
-									<tr key={c._id}>
+								<tr key={c._id}>
+										<td>
+											<Form.Check
+												aria-label={`Seleccionar ${c.name}`}
+												checked={selectedIds.includes(c._id)}
+												onChange={(event) =>
+													setSelectedIds((current) =>
+														event.target.checked
+															? [...new Set([...current, c._id])]
+															: current.filter((id) => id !== c._id),
+													)
+												}
+											/>
+										</td>
 										<td>
 											<strong>{c.name}</strong>
 											{c.description && <div className="small text-body-secondary">{c.description}</div>}
