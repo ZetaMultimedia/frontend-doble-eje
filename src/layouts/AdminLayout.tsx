@@ -119,7 +119,7 @@ export function AdminLayout() {
 						<div className="admin-topbar__avatar" aria-hidden="true">{initials}</div>
 						<div className="d-none d-sm-block">
 							<strong>{fullName}</strong>
-							<span>{isMasterAdmin ? "Master Admin" : "Admin"}</span>
+							<span className="ms-2">{isMasterAdmin ? "Master Admin" : "Admin"}</span>
 						</div>
 					</div>
 				</header>

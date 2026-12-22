@@ -16,7 +16,7 @@ export const productsService = {
 	// Soft delete: the backend sets active: false.
 	remove: (id: string) => apiFetch<void>(`/products/${encodeURIComponent(id)}`, { method: "DELETE" }),
 	permanentDelete: (id: string, password: string) =>
-		apiFetch<void>(`/products/${encodeURIComponent(id)}/permanent`, {
+		apiFetch<{ message?: string }>(`/products/${encodeURIComponent(id)}/permanent`, {
 			method: "DELETE",
 			body: { password },
 		}),
