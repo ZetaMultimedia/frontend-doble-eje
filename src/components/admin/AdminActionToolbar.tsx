@@ -9,7 +9,9 @@ export interface AdminToolbarAction {
 		| "outline-primary"
 		| "outline-secondary"
 		| "outline-danger"
-		| "outline-success";
+		| "outline-success"
+		| "outline-warning"
+		| "outline-info";
 	onClick: () => void;
 	disabled?: boolean;
 }
