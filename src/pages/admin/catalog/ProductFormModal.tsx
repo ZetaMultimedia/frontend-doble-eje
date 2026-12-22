@@ -1,12 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Button, Col, Form, InputGroup, Modal, Row, Spinner } from "react-bootstrap";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/api/errors";
 import { useCreateProduct, useUpdateProduct } from "@/api/hooks/useProducts";
 import type { Category, Product, ProductInput } from "@/api/types";
 import { productCategoryId, productCategoryName } from "@/utils/format";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { adminDrafts } from "@/utils/adminDrafts";
 
 const MAX_IMAGES = 10;
 
@@ -79,7 +81,8 @@ function manualPublicId() {
 
 function defaultValues(product?: Product): ProductFormInput {
 	if (!product) {
-		return {
+		const draft = adminDrafts.productCreate.read<ProductFormInput>();
+		return draft?.values ?? {
 			name: "",
 			description: "",
 			price: "",
@@ -118,11 +121,16 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 	const [formError, setFormError] = useState<string | null>(null);
 	const [newImageUrl, setNewImageUrl] = useState("");
 	const [imageError, setImageError] = useState<string | null>(null);
+	const [draftRestored, setDraftRestored] = useState(
+		() => !product && Boolean(adminDrafts.productCreate.read<ProductFormInput>()),
+	);
+	const [draftEnabled, setDraftEnabled] = useState(true);
 
 	const {
 		register: field,
 		control,
 		handleSubmit,
+		reset,
 		setError,
 		formState: { errors, isSubmitting, dirtyFields },
 	} = useForm<ProductFormInput, unknown, ProductFormValues>({
@@ -131,6 +139,14 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 		defaultValues: defaultValues(product),
 	});
 	const images = useFieldArray({ control, name: "images" });
+	const watchedValues = useWatch({ control });
+	const draftPayload = useDebouncedValue(JSON.stringify(watchedValues), 800);
+
+	useEffect(() => {
+		if (!product && draftEnabled && draftPayload) {
+			adminDrafts.productCreate.write(JSON.parse(draftPayload) as ProductFormInput);
+		}
+	}, [draftEnabled, draftPayload, product]);
 
 	// Active categories, plus the product's current one if it was deactivated
 	// (so editing other fields does not force a category change).
@@ -174,6 +190,7 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 				onSaved(`Guardaste los cambios de "${values.name}".`);
 			} else {
 				await createProduct.mutateAsync(values);
+				adminDrafts.productCreate.clear();
 				onSaved(`Creaste el producto "${values.name}".`);
 			}
 		} catch (error) {
@@ -216,6 +233,23 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 					</Modal.Title>
 				</Modal.Header>
 				<Modal.Body>
+					{draftRestored && (
+						<Alert variant="info" className="d-flex align-items-center justify-content-between gap-2">
+							<span>Se restauró un borrador local de producto.</span>
+							<Button
+								size="sm"
+								variant="outline-secondary"
+								onClick={() => {
+									adminDrafts.productCreate.clear();
+									reset(defaultValues(product));
+									setDraftRestored(false);
+									setDraftEnabled(false);
+								}}
+							>
+								Descartar borrador
+							</Button>
+						</Alert>
+					)}
 					{formError && (
 						<Alert variant="danger" role="alert">
 							{formError}
