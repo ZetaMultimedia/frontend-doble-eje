@@ -19,3 +19,8 @@ export function productCategoryName(product: Product) {
 	const category = product.category_id;
 	return category && typeof category === "object" ? category.name : null;
 }
+
+export function productSubcategoryName(product: Product) {
+	const category = product.subcategory_id;
+	return category && typeof category === "object" ? category.name : null;
+}

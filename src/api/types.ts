@@ -123,6 +123,7 @@ export interface Product {
 	active: boolean;
 	// Populated with { _id, name } in GET responses.
 	category_id: Pick<Category, "_id" | "name"> | string | null;
+	subcategory_id?: Pick<Category, "_id" | "name"> | string | null;
 	createdBy_id: string;
 	images: ProductImage[];
 	createdAt: string;
