@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Currency } from "@/api/types";
+import { migrateStorageKey, STORAGE_KEYS } from "@/utils/storage";
 
 // The cart is kept in localStorage so it survives a reload. Only ids,
 // quantities and the composition of kits are stored: prices and stock are
@@ -33,6 +34,8 @@ export interface CartKitLine {
 }
 
 export type CartLine = CartProductLine | CartKitLine;
+
+migrateStorageKey("local", "de-cart", STORAGE_KEYS.cart);
 
 interface AddProductOptions {
 	price?: number;
@@ -148,7 +151,7 @@ export const useCartStore = create<CartState>()(
 			clear: () => set({ lines: [] }),
 		}),
 		{
-			name: "de-cart",
+			name: STORAGE_KEYS.cart,
 			version: 1,
 			partialize: (state) => ({ lines: state.lines }),
 			// Version 0 (first navbar store) kept { items: [{ id, name, price, quantity }] }.

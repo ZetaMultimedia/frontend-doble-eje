@@ -1,5 +1,7 @@
+import { migrateStorageKey, STORAGE_KEYS } from "./storage";
+
 const DRAFT_VERSION = 1;
-const PRODUCT_CREATE_DRAFT_KEY = "de-admin-draft:product:new";
+const PRODUCT_CREATE_DRAFT_KEY = STORAGE_KEYS.adminProductDraft;
 
 interface StoredDraft<T> {
 	version: number;
@@ -9,6 +11,7 @@ interface StoredDraft<T> {
 
 function readDraft<T>(key: string): StoredDraft<T> | null {
 	try {
+		migrateStorageKey("local", "de-admin-draft:product:new", key);
 		const raw = localStorage.getItem(key);
 		if (!raw) return null;
 		const draft = JSON.parse(raw) as StoredDraft<T>;
