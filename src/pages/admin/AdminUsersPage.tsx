@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Container, Form, Pagination, Placeholder, Table }
 import { useDeleteUser, useUpdateUser, useUsers } from "@/api/hooks/useUsers";
 import type { AdminUser, UserRole } from "@/api/types";
 import { ApiError } from "@/api/errors";
+import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { ConfirmModal } from "./catalog/ConfirmModal";
 import { UserFormModal } from "./users/UserFormModal";
 
@@ -31,6 +32,7 @@ export function AdminUsersPage() {
 	const [toDeactivate, setToDeactivate] = useState<AdminUser | null>(null);
 	const [toDelete, setToDelete] = useState<AdminUser | null>(null);
 	const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
+	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
 	const users = useUsers({
 		page,
@@ -65,6 +67,34 @@ export function AdminUsersPage() {
 			},
 			onError: (error) => setNotice({ message: errorMessage(error), error: true }),
 		});
+	};
+
+	const selectableUsers = users.data?.items.filter((user) => user.role !== "MASTER_ADMIN") ?? [];
+
+	const runBulkActive = async (activeValue: boolean) => {
+		try {
+			for (const id of selectedIds) {
+				await update.mutateAsync({ id, changes: { active: activeValue } });
+			}
+			setNotice({
+				message: `${selectedIds.length} usuario(s) ${activeValue ? "activado(s)" : "desactivado(s)"}.`,
+				error: false,
+			});
+			setSelectedIds([]);
+		} catch (error) {
+			setNotice({ message: errorMessage(error), error: true });
+		}
+	};
+
+	const runBulkDelete = async () => {
+		if (!window.confirm(`¿Eliminar ${selectedIds.length} usuario(s)?`)) return;
+		try {
+			for (const id of selectedIds) await remove.mutateAsync(id);
+			setNotice({ message: `${selectedIds.length} usuario(s) eliminado(s).`, error: false });
+			setSelectedIds([]);
+		} catch (error) {
+			setNotice({ message: errorMessage(error), error: true });
+		}
 	};
 
 	return (
@@ -130,6 +160,16 @@ export function AdminUsersPage() {
 				</Form.Select>
 			</div>
 
+			<AdminActionToolbar
+				selectedCount={selectedIds.length}
+				onClear={() => setSelectedIds([])}
+				actions={[
+					{ label: "Activar", variant: "outline-success", onClick: () => void runBulkActive(true) },
+					{ label: "Desactivar", variant: "outline-secondary", onClick: () => void runBulkActive(false) },
+					{ label: "Eliminar", variant: "outline-danger", onClick: () => void runBulkDelete() },
+				]}
+			/>
+
 			{users.isPending && (
 				<Placeholder as="div" animation="glow" aria-label="Cargando usuarios">
 					{Array.from({ length: 6 }, (_, index) => (
@@ -158,6 +198,15 @@ export function AdminUsersPage() {
 					<Table hover className="align-middle">
 						<thead>
 							<tr>
+								<th scope="col">
+									<Form.Check
+										aria-label="Seleccionar usuarios elegibles"
+										checked={selectableUsers.length > 0 && selectableUsers.every((user) => selectedIds.includes(userIdOf(user)))}
+										onChange={(event) =>
+											setSelectedIds(event.target.checked ? selectableUsers.map(userIdOf) : [])
+										}
+									/>
+								</th>
 								<th>Usuario</th>
 								<th>Email</th>
 								<th>Rol</th>
@@ -169,7 +218,24 @@ export function AdminUsersPage() {
 							{users.data.items.map((user) => {
 								const protectedMaster = user.role === "MASTER_ADMIN";
 								return (
-									<tr key={userIdOf(user)}>
+								<tr key={userIdOf(user)}>
+										<td>
+											{protectedMaster ? (
+												<span className="text-body-secondary small">Protegido</span>
+											) : (
+												<Form.Check
+													aria-label={`Seleccionar ${user.name} ${user.lastname}`}
+													checked={selectedIds.includes(userIdOf(user))}
+													onChange={(event) =>
+														setSelectedIds((current) =>
+															event.target.checked
+																? [...new Set([...current, userIdOf(user)])]
+																: current.filter((id) => id !== userIdOf(user)),
+														)
+													}
+												/>
+											)}
+										</td>
 										<td className="fw-semibold">{user.name} {user.lastname}</td>
 										<td>{user.email}</td>
 										<td>
