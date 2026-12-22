@@ -48,7 +48,7 @@ export function useUpdateCategory() {
 export function useDeleteCategory() {
 	const invalidate = useInvalidateCategories();
 	return useMutation({
-		mutationFn: (id: string) => categoriesService.remove(id),
+		mutationFn: ({ id, password }: { id: string; password: string }) => categoriesService.remove(id, password),
 		onSuccess: invalidate,
 	});
 }

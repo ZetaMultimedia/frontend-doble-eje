@@ -22,6 +22,7 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 	const deleteCategory = useDeleteCategory();
 	const [form, setForm] = useState<FormState>(null);
 	const [toDelete, setToDelete] = useState<Category | null>(null);
+	const [deletePassword, setDeletePassword] = useState("");
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
 	const toggleActive = (category: Category) => {
@@ -41,11 +42,12 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 	};
 
 	const confirmDelete = () => {
-		if (!toDelete) return;
-		deleteCategory.mutate(toDelete._id, {
-			onSuccess: () => {
-				onNotice(`Eliminaste la categoría "${toDelete.name}".`);
+		if (!toDelete || !deletePassword) return;
+		deleteCategory.mutate({ id: toDelete._id, password: deletePassword }, {
+			onSuccess: (result) => {
+				onNotice(result.message ?? `Procesaste la categoría "${toDelete.name}".`);
 				setToDelete(null);
+				setDeletePassword("");
 			},
 		});
 	};
@@ -64,8 +66,10 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 
 	const runBulkDelete = async () => {
 		if (!window.confirm(`¿Eliminar ${selectedIds.length} categoría(s)?`)) return;
+		const password = window.prompt("Confirmá tu contraseña de administrador para continuar.");
+		if (!password) return;
 		try {
-			for (const id of selectedIds) await deleteCategory.mutateAsync(id);
+			for (const id of selectedIds) await deleteCategory.mutateAsync({ id, password });
 			onNotice(`${selectedIds.length} categoría(s) eliminada(s).`);
 			setSelectedIds([]);
 		} catch (error) {
@@ -186,6 +190,7 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 										variant="outline-danger"
 										onClick={() => {
 											deleteCategory.reset();
+											setDeletePassword("");
 											setToDelete(category);
 										}}
 										aria-label={`Eliminar ${category.name}`}
@@ -224,8 +229,19 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 					¿Eliminar la categoría <strong>{toDelete?.name}</strong>?
 				</p>
 				<p className="small text-body-secondary mb-0">
-					Solo se puede eliminar si no tiene productos. Si los tiene, desactivala.
+					Si tiene productos asociados, se mantendrá oculta y quedará pendiente de la revisión de mantenimiento.
 				</p>
+				<Form.Group controlId="category-delete-password" className="mt-3">
+					<Form.Label>Confirmá tu contraseña de administrador</Form.Label>
+					<Form.Control
+						type="password"
+						autoComplete="current-password"
+						value={deletePassword}
+						onChange={(event) => setDeletePassword(event.target.value)}
+						minLength={8}
+						maxLength={72}
+					/>
+				</Form.Group>
 			</ConfirmModal>
 		</>
 	);
