@@ -4,16 +4,16 @@ import { Link } from "react-router-dom";
 import { ApiError } from "@/api/errors";
 import { useCategories, useCreateCategory, useUpdateCategory } from "@/api/hooks/useCategories";
 import { useCreateProduct, useDeleteProduct, useProducts, useUpdateProduct } from "@/api/hooks/useProducts";
-import type { Product } from "@/api/types";
+import type { Product, ProductSort } from "@/api/types";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { productDetailPath } from "@/router/paths";
-import { formatPrice, productCategoryName } from "@/utils/format";
+import { formatPrice, productCategoryName, productSubcategoryName } from "@/utils/format";
 import { parseCatalogImport, toProductInput } from "@/utils/catalogImport";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { ConfirmModal } from "./ConfirmModal";
 import { ProductFormModal } from "./ProductFormModal";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 const LOW_STOCK = 5;
 const DEFAULT_CATEGORY_NAME = "General";
 const DEFAULT_CATEGORY_DESCRIPTION = "Categoría predeterminada";
@@ -28,6 +28,8 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 	const [search, setSearch] = useState("");
 	const [category, setCategory] = useState("");
 	const [page, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10);
+	const [sort, setSort] = useState<ProductSort>("newest");
 	const [form, setForm] = useState<FormState>(null);
 	const [toDelete, setToDelete] = useState<Product | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -35,10 +37,10 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 
 	const products = useProducts({
 		page,
-		limit: PAGE_SIZE,
+		limit: pageSize,
 		search: debouncedSearch || undefined,
 		category: category || undefined,
-		sort: "newest",
+		sort,
 		includeInactive: true,
 	});
 	const categories = useCategories({ includeInactive: true });
@@ -53,6 +55,13 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 
 	const data = products.data;
 	const filtering = Boolean(debouncedSearch || category);
+	const toggleSort = (field: "name" | "price") => {
+		setSort((current) => {
+			if (field === "name") return current === "name" ? "newest" : "name";
+			return current === "price_asc" ? "price_desc" : "price_asc";
+		});
+		setPage(1);
+	};
 
 	const openCreateProduct = async () => {
 		setPreparingCreate(true);
@@ -226,7 +235,21 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 						</Form.Select>
 					</Form.Group>
 				</Col>
-				<Col xs={12} sm={5} md={3} className="d-grid">
+				<Col xs={12} sm={5} md={3}>
+					<Form.Group controlId="admin-products-page-size">
+						<Form.Label className="small text-body-secondary mb-1">Productos por página</Form.Label>
+						<Form.Select
+							value={pageSize}
+							onChange={(event) => {
+								setPageSize(Number(event.target.value) as (typeof PAGE_SIZE_OPTIONS)[number]);
+								setPage(1);
+							}}
+						>
+							{PAGE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
+						</Form.Select>
+					</Form.Group>
+				</Col>
+				<Col xs={12} sm={12} md={3} className="d-grid">
 					<div className="d-flex gap-2">
 						<Button
 							variant="outline-primary"
@@ -281,10 +304,12 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 				</div>
 			) : (
 				<>
-					<p className="small text-body-secondary mb-2" aria-live="polite">
-						{data.total} {data.total === 1 ? "producto" : "productos"}
+					<div className="d-flex flex-wrap gap-3 small text-body-secondary mb-2" aria-live="polite">
+						<span><strong>{data.total}</strong> productos totales</span>
+						<span><strong>{data.items.filter((product) => product.active).length}</strong> activos en esta página</span>
+						<span><strong>{data.items.filter((product) => !product.active).length}</strong> inactivos en esta página</span>
 						{products.isPlaceholderData && " · actualizando…"}
-					</p>
+					</div>
 					<div className={products.isPlaceholderData ? "opacity-50" : undefined}>
 						<Table responsive hover className="align-middle">
 							<thead>
@@ -301,9 +326,17 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 									<th scope="col" className="visually-hidden">
 										Imagen
 									</th>
-									<th scope="col">Producto</th>
+									<th scope="col">
+										<Button variant="link" className="p-0 text-reset text-decoration-none" onClick={() => toggleSort("name")}>
+											Producto {sort === "name" ? "↑" : ""}
+										</Button>
+									</th>
+									<th scope="col">Categoría</th>
+									<th scope="col">Subcategoría</th>
 									<th scope="col" className="text-end">
-										Precio
+										<Button variant="link" className="p-0 text-reset text-decoration-none" onClick={() => toggleSort("price")}>
+											Precio {sort === "price_asc" ? "↑" : sort === "price_desc" ? "↓" : ""}
+										</Button>
 									</th>
 									<th scope="col" className="text-end">
 										Stock
@@ -349,10 +382,9 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 										</td>
 										<td>
 											<div className="fw-semibold">{product.name}</div>
-											<div className="small text-body-secondary">
-												{productCategoryName(product) ?? "Sin categoría"}
-											</div>
 										</td>
+										<td>{productCategoryName(product) ?? "Sin categoría"}</td>
+										<td>{productSubcategoryName(product) ?? "—"}</td>
 										<td className="text-end text-nowrap">
 											{formatPrice(product.price, product.currency)}
 										</td>
