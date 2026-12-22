@@ -144,6 +144,7 @@ export interface ProductListParams {
 	sort?: ProductSort;
 	// Admin panel only: the backend ignores it for clients and visitors.
 	includeInactive?: boolean;
+	inactiveOnly?: boolean;
 }
 
 export interface ProductInput {
