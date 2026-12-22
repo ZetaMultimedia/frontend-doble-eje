@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Badge, Button, Col, Form, Pagination, Row, Spinner, Table } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { ApiError } from "@/api/errors";
-import { useCategories } from "@/api/hooks/useCategories";
+import { useCategories, useCreateCategory, useUpdateCategory } from "@/api/hooks/useCategories";
 import { useDeleteProduct, useProducts, useUpdateProduct } from "@/api/hooks/useProducts";
 import type { Product } from "@/api/types";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -13,6 +13,8 @@ import { ProductFormModal } from "./ProductFormModal";
 
 const PAGE_SIZE = 10;
 const LOW_STOCK = 5;
+const DEFAULT_CATEGORY_NAME = "General";
+const DEFAULT_CATEGORY_DESCRIPTION = "Categoría predeterminada";
 
 type FormState = { mode: "create" } | { mode: "edit"; product: Product } | null;
 
@@ -37,11 +39,47 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 		includeInactive: true,
 	});
 	const categories = useCategories({ includeInactive: true });
+	const createCategory = useCreateCategory();
+	const updateCategory = useUpdateCategory();
 	const deleteProduct = useDeleteProduct();
 	const updateProduct = useUpdateProduct();
+	const [preparingCreate, setPreparingCreate] = useState(false);
 
 	const data = products.data;
 	const filtering = Boolean(debouncedSearch || category);
+
+	const openCreateProduct = async () => {
+		setPreparingCreate(true);
+		try {
+			const result = categories.data ? { data: categories.data } : await categories.refetch();
+			const availableCategories = result.data?.filter((item) => item.isActive) ?? [];
+			if (availableCategories.length === 0) {
+				const existingDefault = result.data?.find(
+					(item) => item.name.trim().toLowerCase() === DEFAULT_CATEGORY_NAME.toLowerCase(),
+				);
+				if (existingDefault) {
+					if (!existingDefault.isActive) {
+						await updateCategory.mutateAsync({
+							id: existingDefault._id,
+							changes: { isActive: true },
+						});
+					}
+				} else {
+					await createCategory.mutateAsync({
+						name: DEFAULT_CATEGORY_NAME,
+						description: DEFAULT_CATEGORY_DESCRIPTION,
+						isActive: true,
+					});
+				}
+				await categories.refetch();
+			}
+			setForm({ mode: "create" });
+		} catch (error) {
+			onNotice(`No se pudo preparar la categoría ${DEFAULT_CATEGORY_NAME}: ${errorMessage(error)}`);
+		} finally {
+			setPreparingCreate(false);
+		}
+	};
 
 	const reactivate = (product: Product) => {
 		updateProduct.mutate(
@@ -107,8 +145,8 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 					</Form.Group>
 				</Col>
 				<Col xs={12} sm={5} md={3} className="d-grid">
-					<Button variant="primary" onClick={() => setForm({ mode: "create" })}>
-						Nuevo producto
+					<Button variant="primary" onClick={() => void openCreateProduct()} disabled={preparingCreate}>
+						{preparingCreate ? "Preparando categoría…" : "Nuevo producto"}
 					</Button>
 				</Col>
 			</Row>
@@ -145,7 +183,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 							Limpiar filtros
 						</Button>
 					) : (
-						<Button variant="primary" onClick={() => setForm({ mode: "create" })}>
+						<Button variant="primary" onClick={() => void openCreateProduct()} disabled={preparingCreate}>
 							Cargar el primer producto
 						</Button>
 					)}
