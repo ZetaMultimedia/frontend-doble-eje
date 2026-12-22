@@ -36,7 +36,7 @@ export function useUpdateZone() {
 export function useDeleteZone() {
 	const invalidate = useInvalidateZones();
 	return useMutation({
-		mutationFn: (id: string) => zonesService.remove(id),
+		mutationFn: ({ id, password }: { id: string; password: string }) => zonesService.remove(id, password),
 		onSuccess: invalidate,
 	});
 }

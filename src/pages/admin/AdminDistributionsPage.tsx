@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Card, Form, Spinner, Tab, Tabs } from "react-boot
 import { ApiError } from "@/api/errors";
 import { useOrders } from "@/api/hooks/useOrders";
 import { useShipping, useAssignShippingZone, useUpdateShipping } from "@/api/hooks/useShipping";
-import { useUpdateZone, useZones } from "@/api/hooks/useZones";
+import { useDeleteZone, useUpdateZone, useZones } from "@/api/hooks/useZones";
 import type { DeliveryStatus, Order, Zone } from "@/api/types";
 import { formatPrice } from "@/utils/format";
 import { ConfirmModal } from "./catalog/ConfirmModal";
@@ -59,10 +59,13 @@ export function AdminDistributionsPage() {
 	const updateShipping = useUpdateShipping();
 	const assignZone = useAssignShippingZone();
 	const updateZone = useUpdateZone();
+	const deleteZone = useDeleteZone();
 
 	const [editing, setEditing] = useState<Zone | null>(null);
 	const [creating, setCreating] = useState(false);
 	const [deactivating, setDeactivating] = useState<Zone | null>(null);
+	const [toDelete, setToDelete] = useState<Zone | null>(null);
+	const [deletePassword, setDeletePassword] = useState("");
 	const [dayFilter, setDayFilter] = useState("");
 	const [notice, setNotice] = useState<string | null>(null);
 
@@ -120,6 +123,20 @@ export function AdminDistributionsPage() {
 					setDeactivating(null);
 				},
 				onError: (cause) => setNotice(cause instanceof ApiError ? cause.message : "No se pudo desactivar la zona."),
+			},
+		);
+	};
+
+	const confirmDelete = () => {
+		if (!toDelete || !deletePassword) return;
+		deleteZone.mutate(
+			{ id: toDelete._id, password: deletePassword },
+			{
+				onSuccess: (result) => {
+					setNotice(result.message);
+					setToDelete(null);
+					setDeletePassword("");
+				},
 			},
 		);
 	};
@@ -258,16 +275,30 @@ export function AdminDistributionsPage() {
 										{zone.active ? (
 											<Button size="sm" variant="outline-danger" onClick={() => setDeactivating(zone)}>Desactivar</Button>
 										) : (
-											<Button
-												size="sm"
-												variant="outline-secondary"
-												onClick={() => updateZone.mutate(
-													{ id: zone._id, changes: { active: true } },
-													{ onSuccess: () => setNotice(`${zone.name} quedó activa.`) },
-												)}
-											>
-												Activar
-											</Button>
+											<>
+												<Button
+													size="sm"
+													variant="outline-secondary"
+													className="me-1"
+													onClick={() => updateZone.mutate(
+														{ id: zone._id, changes: { active: true } },
+														{ onSuccess: () => setNotice(`${zone.name} quedó activa.`) },
+													)}
+												>
+													Activar
+												</Button>
+												<Button
+													size="sm"
+													variant="outline-danger"
+													onClick={() => {
+														deleteZone.reset();
+														setDeletePassword("");
+														setToDelete(zone);
+													}}
+												>
+													Eliminar definitivamente
+												</Button>
+											</>
 										)}
 									</div>
 								</Card.Body>
@@ -302,6 +333,33 @@ export function AdminDistributionsPage() {
 				onConfirm={deactivate}
 			>
 				<p className="mb-0">La zona dejará de estar disponible para nuevas asignaciones.</p>
+			</ConfirmModal>
+			<ConfirmModal
+				show={Boolean(toDelete)}
+				title="Eliminar zona definitivamente"
+				confirmLabel="Eliminar definitivamente"
+				pending={deleteZone.isPending}
+				error={deleteZone.isError ? (deleteZone.error instanceof ApiError ? deleteZone.error.message : "No se pudo eliminar la zona.") : null}
+				onCancel={() => {
+					deleteZone.reset();
+					setToDelete(null);
+					setDeletePassword("");
+				}}
+				onConfirm={confirmDelete}
+			>
+				<p>Esta acción no se puede deshacer. Si hay pedidos asociados, la zona quedará oculta y pendiente de mantenimiento.</p>
+				<p><strong>{toDelete?.name}</strong></p>
+				<Form.Group controlId="zone-delete-password">
+					<Form.Label>Confirmá tu contraseña de administrador</Form.Label>
+					<Form.Control
+						type="password"
+						autoComplete="current-password"
+						value={deletePassword}
+						onChange={(event) => setDeletePassword(event.target.value)}
+						minLength={8}
+						maxLength={72}
+					/>
+				</Form.Group>
 			</ConfirmModal>
 		</div>
 	);

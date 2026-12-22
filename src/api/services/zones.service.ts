@@ -7,6 +7,9 @@ export const zonesService = {
 	create: (input: ZoneInput) => apiFetch<Zone>("/zones", { method: "POST", body: input }),
 	update: (id: string, changes: Partial<ZoneInput>) =>
 		apiFetch<Zone>(`/zones/${encodeURIComponent(id)}`, { method: "PATCH", body: changes }),
-	remove: (id: string) =>
-		apiFetch<Zone>(`/zones/${encodeURIComponent(id)}`, { method: "DELETE" }),
+	remove: (id: string, password: string) =>
+		apiFetch<{ message: string }>(`/zones/${encodeURIComponent(id)}`, {
+			method: "DELETE",
+			body: { password },
+		}),
 };
