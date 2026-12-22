@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Col, Form, Pagination, Row, Spinner, Table } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { ApiError } from "@/api/errors";
@@ -18,6 +18,7 @@ import { parseCatalogImport, toProductInput } from "@/utils/catalogImport";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { ConfirmModal } from "./ConfirmModal";
 import { ProductFormModal } from "./ProductFormModal";
+import { readStorage, STORAGE_KEYS, writeStorage } from "@/utils/storage";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 const LOW_STOCK = 5;
@@ -30,16 +31,40 @@ function errorMessage(error: unknown) {
 	return error instanceof ApiError ? error.message : "Algo salió mal. Probá de nuevo.";
 }
 
+const DEFAULT_CATALOG_PREFERENCES = {
+	search: "",
+	pageSize: 10 as (typeof PAGE_SIZE_OPTIONS)[number],
+	sort: "newest" as ProductSort,
+	category: "",
+};
+
+type CatalogPreferences = typeof DEFAULT_CATALOG_PREFERENCES;
+
+function isCatalogPreferences(value: unknown): value is CatalogPreferences {
+	if (!value || typeof value !== "object") return false;
+	const preferences = value as Partial<CatalogPreferences>;
+	return (
+		typeof preferences.search === "string" &&
+		(PAGE_SIZE_OPTIONS as readonly number[]).includes(preferences.pageSize ?? -1) &&
+		["newest", "price_asc", "price_desc", "name"].includes(preferences.sort ?? "") &&
+		typeof preferences.category === "string"
+	);
+}
+
 export function ProductsTab({ onNotice }: { onNotice: (message: string) => void }) {
-	const [search, setSearch] = useState("");
-	const [category, setCategory] = useState("");
+	const [preferences, setPreferences] = useState<CatalogPreferences>(() =>
+		readStorage("session", STORAGE_KEYS.adminCatalogPreferences, DEFAULT_CATALOG_PREFERENCES, isCatalogPreferences),
+	);
+	const { search, pageSize, sort, category } = preferences;
 	const [page, setPage] = useState(1);
-	const [pageSize, setPageSize] = useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10);
-	const [sort, setSort] = useState<ProductSort>("newest");
 	const [form, setForm] = useState<FormState>(null);
 	const [toDelete, setToDelete] = useState<Product | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 	const debouncedSearch = useDebouncedValue(search.trim());
+
+	useEffect(() => {
+		writeStorage("session", STORAGE_KEYS.adminCatalogPreferences, preferences);
+	}, [preferences]);
 
 	const products = useProducts({
 		page,
@@ -62,11 +87,15 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 
 	const data = products.data;
 	const filtering = Boolean(debouncedSearch || category);
+	const updatePreference = <K extends keyof CatalogPreferences>(key: K, value: CatalogPreferences[K]) => {
+		setPreferences((current) => ({ ...current, [key]: value }));
+	};
+
 	const toggleSort = (field: "name" | "price") => {
-		setSort((current) => {
-			if (field === "name") return current === "name" ? "newest" : "name";
-			return current === "price_asc" ? "price_desc" : "price_asc";
-		});
+		updatePreference(
+			"sort",
+			field === "name" ? (sort === "name" ? "newest" : "name") : sort === "price_asc" ? "price_desc" : "price_asc",
+		);
 		setPage(1);
 	};
 
@@ -230,7 +259,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 							value={search}
 							maxLength={100}
 							onChange={(event) => {
-								setSearch(event.target.value);
+								updatePreference("search", event.target.value);
 								setPage(1);
 							}}
 						/>
@@ -242,7 +271,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 						<Form.Select
 							value={category}
 							onChange={(event) => {
-								setCategory(event.target.value);
+								updatePreference("category", event.target.value);
 								setPage(1);
 							}}
 						>
@@ -262,7 +291,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 						<Form.Select
 							value={pageSize}
 							onChange={(event) => {
-								setPageSize(Number(event.target.value) as (typeof PAGE_SIZE_OPTIONS)[number]);
+								updatePreference("pageSize", Number(event.target.value) as (typeof PAGE_SIZE_OPTIONS)[number]);
 								setPage(1);
 							}}
 						>
@@ -310,8 +339,8 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 						<Button
 							variant="outline-secondary"
 							onClick={() => {
-								setSearch("");
-								setCategory("");
+								updatePreference("search", "");
+								updatePreference("category", "");
 								setPage(1);
 							}}
 						>

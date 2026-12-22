@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { PATHS, catalogSearchPath } from "@/router/paths";
 import { ADMIN_ROLES, useAuthStore } from "@/store/auth.store";
 import { selectCartCount, useCartStore } from "@/store/cart.store";
+import { migrateStorageKey, readStorage, STORAGE_KEYS, writeStorage } from "@/utils/storage";
 import { useMyNotifications } from "@/api/hooks/useNotifications";
 import { BottomBar } from "./BottomBar";
 import { MainBar } from "./MainBar";
@@ -29,13 +30,13 @@ const NAV_HREFS = {
 export type NavHrefs = typeof NAV_HREFS;
 export type Theme = "light" | "dark";
 
-const THEME_KEY = "de-theme";
+const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark";
 
 export function AppNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => {
-    const stored = localStorage.getItem(THEME_KEY);
-    return stored === "light" ? "light" : "dark";
+    migrateStorageKey("local", "de-theme", STORAGE_KEYS.theme);
+    return readStorage("local", STORAGE_KEYS.theme, "dark", isTheme);
   });
 
   const user = useAuthStore((state) => state.user);
@@ -52,7 +53,7 @@ export function AppNavbar() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", theme);
-    localStorage.setItem(THEME_KEY, theme);
+    writeStorage("local", STORAGE_KEYS.theme, theme);
   }, [theme]);
 
   useEffect(() => {
