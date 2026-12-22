@@ -81,6 +81,7 @@ export function AppNavbar() {
   };
 
   const handleLogout = async () => {
+    if (!window.confirm("¿Querés cerrar sesión?")) return;
     closeMenu();
     await logout();
     navigate(PATHS.home);
