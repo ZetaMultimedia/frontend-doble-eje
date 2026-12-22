@@ -3,7 +3,13 @@ import { Alert, Badge, Button, Col, Form, Pagination, Row, Spinner, Table } from
 import { Link } from "react-router-dom";
 import { ApiError } from "@/api/errors";
 import { useCategories, useCreateCategory, useUpdateCategory } from "@/api/hooks/useCategories";
-import { useCreateProduct, useDeleteProduct, useProducts, useUpdateProduct } from "@/api/hooks/useProducts";
+import {
+	useCreateProduct,
+	useDeleteProduct,
+	useDuplicateProduct,
+	useProducts,
+	useUpdateProduct,
+} from "@/api/hooks/useProducts";
 import type { Product, ProductSort } from "@/api/types";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { productDetailPath } from "@/router/paths";
@@ -49,6 +55,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 	const deleteProduct = useDeleteProduct();
 	const updateProduct = useUpdateProduct();
 	const createProduct = useCreateProduct();
+	const duplicateProduct = useDuplicateProduct();
 	const [preparingCreate, setPreparingCreate] = useState(false);
 	const [importingCatalog, setImportingCatalog] = useState(false);
 	const catalogImportInput = useRef<HTMLInputElement | null>(null);
@@ -139,6 +146,18 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 		}
 	};
 
+	const runBulkFlag = async (field: "featured" | "hidden", value: boolean) => {
+		try {
+			for (const id of selectedIds) {
+				await updateProduct.mutateAsync({ id, changes: { [field]: value } });
+			}
+			onNotice(`${selectedIds.length} producto(s) actualizado(s).`);
+			setSelectedIds([]);
+		} catch (error) {
+			onNotice(`No se pudo actualizar la selección: ${errorMessage(error)}`);
+		}
+	};
+
 	const importCatalog = async (file?: File) => {
 		if (!file) return;
 		setImportingCatalog(true);
@@ -188,6 +207,8 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 				actions={[
 					{ label: "Activar", variant: "outline-success", onClick: () => void runBulkStatus(true) },
 					{ label: "Desactivar", variant: "outline-secondary", onClick: () => void runBulkStatus(false) },
+					{ label: "Destacar", variant: "outline-warning", onClick: () => void runBulkFlag("featured", true) },
+					{ label: "Ocultar", variant: "outline-secondary", onClick: () => void runBulkFlag("hidden", true) },
 					{ label: "Eliminar", variant: "outline-danger", onClick: () => void runBulkDelete() },
 				]}
 			/>
@@ -306,6 +327,8 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 				<>
 					<div className="d-flex flex-wrap gap-3 small text-body-secondary mb-2" aria-live="polite">
 						<span><strong>{data.total}</strong> productos totales</span>
+						<span><strong>{data.featuredTotal}</strong> destacados</span>
+						<span><strong>{data.hiddenTotal}</strong> ocultos</span>
 						<span><strong>{data.items.filter((product) => product.active).length}</strong> activos en esta página</span>
 						<span><strong>{data.items.filter((product) => !product.active).length}</strong> inactivos en esta página</span>
 						{products.isPlaceholderData && " · actualizando…"}
@@ -407,8 +430,50 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 											) : (
 												<Badge bg="secondary">Inactivo</Badge>
 											)}
+											{product.featured && <Badge bg="warning" text="dark" className="ms-1">Destacado</Badge>}
+											{product.hidden && <Badge bg="dark" className="ms-1">Oculto</Badge>}
 										</td>
 										<td className="text-end text-nowrap">
+											<Button
+												size="sm"
+												variant={product.featured ? "warning" : "outline-warning"}
+												className="me-1"
+												onClick={() =>
+													updateProduct.mutate(
+														{ id: product._id, changes: { featured: !product.featured } },
+														{ onError: (error) => onNotice(errorMessage(error)) },
+													)
+												}
+											>
+												{product.featured ? "Quitar destacado" : "Destacar"}
+											</Button>
+											<Button
+												size="sm"
+												variant="outline-secondary"
+												className="me-1"
+												onClick={() =>
+													updateProduct.mutate(
+														{ id: product._id, changes: { hidden: !product.hidden } },
+														{ onError: (error) => onNotice(errorMessage(error)) },
+													)
+												}
+											>
+												{product.hidden ? "Mostrar" : "Ocultar"}
+											</Button>
+											<Button
+												size="sm"
+												variant="outline-info"
+												className="me-1"
+												disabled={duplicateProduct.isPending}
+												onClick={() =>
+													duplicateProduct.mutate(product._id, {
+														onSuccess: (duplicate) => onNotice(`Duplicaste "${duplicate.name}".`),
+														onError: (error) => onNotice(`No se pudo duplicar: ${errorMessage(error)}`),
+													})
+												}
+											>
+												Duplicar
+											</Button>
 											<Button
 												size="sm"
 												variant="outline-primary"

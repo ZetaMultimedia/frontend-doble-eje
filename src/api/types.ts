@@ -10,6 +10,8 @@ export interface AuthUser {
 	email: string;
 	role: UserRole;
 	active: boolean;
+	featured: boolean;
+	hidden: boolean;
 }
 
 export interface AdminUser extends AuthUser {
@@ -121,6 +123,8 @@ export interface Product {
 	currency: Currency;
 	stock: number;
 	active: boolean;
+	featured: boolean;
+	hidden: boolean;
 	// Populated with { _id, name } in GET responses.
 	category_id: Pick<Category, "_id" | "name"> | string | null;
 	subcategory_id?: Pick<Category, "_id" | "name"> | string | null;
@@ -151,6 +155,13 @@ export interface ProductInput {
 	currency?: Currency;
 	active?: boolean;
 	images?: ProductImage[];
+	featured?: boolean;
+	hidden?: boolean;
+}
+
+export interface ProductListResponse extends Paginated<Product> {
+	featuredTotal: number;
+	hiddenTotal: number;
 }
 
 export interface CategoryInput {

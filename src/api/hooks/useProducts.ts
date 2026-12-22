@@ -51,3 +51,11 @@ export function useDeleteProduct() {
 		onSuccess: invalidate,
 	});
 }
+
+export function useDuplicateProduct() {
+	const invalidate = useInvalidateProducts();
+	return useMutation({
+		mutationFn: (id: string) => productsService.duplicate(id),
+		onSuccess: invalidate,
+	});
+}
