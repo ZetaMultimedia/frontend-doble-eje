@@ -7,6 +7,7 @@ import {
 	useCreateProduct,
 	useDeleteProduct,
 	useDuplicateProduct,
+	usePermanentDeleteProduct,
 	useProducts,
 	useUpdateProduct,
 } from "@/api/hooks/useProducts";
@@ -60,6 +61,8 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 	const [binView, setBinView] = useState(false);
 	const [form, setForm] = useState<FormState>(null);
 	const [toDelete, setToDelete] = useState<Product | null>(null);
+	const [toPermanentDelete, setToPermanentDelete] = useState<Product | null>(null);
+	const [hardDeletePassword, setHardDeletePassword] = useState("");
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 	const debouncedSearch = useDebouncedValue(search.trim());
 
@@ -80,6 +83,7 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 	const createCategory = useCreateCategory();
 	const updateCategory = useUpdateCategory();
 	const deleteProduct = useDeleteProduct();
+	const permanentDeleteProduct = usePermanentDeleteProduct();
 	const updateProduct = useUpdateProduct();
 	const createProduct = useCreateProduct();
 	const duplicateProduct = useDuplicateProduct();
@@ -152,6 +156,20 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 				setToDelete(null);
 			},
 		});
+	};
+
+	const confirmPermanentDelete = () => {
+		if (!toPermanentDelete || !hardDeletePassword) return;
+		permanentDeleteProduct.mutate(
+			{ id: toPermanentDelete._id, password: hardDeletePassword },
+			{
+				onSuccess: () => {
+					onNotice(`Eliminaste definitivamente "${toPermanentDelete.name}".`);
+					setToPermanentDelete(null);
+					setHardDeletePassword("");
+				},
+			},
+		);
 	};
 
 	const runBulkStatus = async (active: boolean) => {
@@ -544,15 +562,31 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 													</Button>
 												</>
 											) : (
-												<Button
-													size="sm"
-													variant="outline-success"
-													disabled={updateProduct.isPending}
-													onClick={() => reactivate(product)}
-													aria-label={`Reactivar ${product.name}`}
-												>
-													Reactivar
-												</Button>
+												<>
+													<Button
+														size="sm"
+														variant="outline-success"
+														disabled={updateProduct.isPending}
+														onClick={() => reactivate(product)}
+														aria-label={`Reactivar ${product.name}`}
+													>
+														Reactivar
+													</Button>
+													{binView && (
+														<Button
+															size="sm"
+															variant="outline-danger"
+															className="ms-1"
+															onClick={() => {
+																permanentDeleteProduct.reset();
+																setHardDeletePassword("");
+																setToPermanentDelete(product);
+															}}
+														>
+															Eliminar definitivamente
+														</Button>
+													)}
+												</>
 											)}
 										</td>
 									</tr>
@@ -616,6 +650,35 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 					Deja de mostrarse en el catálogo, pero las compras anteriores lo siguen mostrando. Queda
 					como inactivo y podés reactivarlo cuando quieras.
 				</p>
+			</ConfirmModal>
+			<ConfirmModal
+				show={Boolean(toPermanentDelete)}
+				title="Eliminar definitivamente"
+				confirmLabel="Eliminar definitivamente"
+				pending={permanentDeleteProduct.isPending}
+				error={permanentDeleteProduct.isError ? errorMessage(permanentDeleteProduct.error) : null}
+				onConfirm={confirmPermanentDelete}
+				onCancel={() => {
+					setToPermanentDelete(null);
+					setHardDeletePassword("");
+					permanentDeleteProduct.reset();
+				}}
+			>
+				<p>Esta acción no se puede deshacer.</p>
+				<p>
+					Se eliminará permanentemente <strong>{toPermanentDelete?.name}</strong> de la base de datos.
+				</p>
+				<Form.Group controlId="hard-delete-password">
+					<Form.Label>Confirmá tu contraseña de administrador</Form.Label>
+					<Form.Control
+						type="password"
+						autoComplete="current-password"
+						value={hardDeletePassword}
+						onChange={(event) => setHardDeletePassword(event.target.value)}
+						minLength={8}
+						maxLength={72}
+					/>
+				</Form.Group>
 			</ConfirmModal>
 		</>
 	);

@@ -52,6 +52,15 @@ export function useDeleteProduct() {
 	});
 }
 
+export function usePermanentDeleteProduct() {
+	const invalidate = useInvalidateProducts();
+	return useMutation({
+		mutationFn: ({ id, password }: { id: string; password: string }) =>
+			productsService.permanentDelete(id, password),
+		onSuccess: invalidate,
+	});
+}
+
 export function useDuplicateProduct() {
 	const invalidate = useInvalidateProducts();
 	return useMutation({
