@@ -9,6 +9,7 @@ import { ThemeSwitch } from "./ThemeSwitch";
 
 interface MainBarProps {
   cartCount?: number;
+  unreadNotifications?: number;
   onSearch: (query: string) => void;
   hrefs: NavHrefs;
   menuOpen: boolean;
@@ -23,6 +24,7 @@ interface MainBarProps {
 
 export function MainBar({
   cartCount = 0,
+  unreadNotifications = 0,
   onSearch,
   hrefs,
   menuOpen,
@@ -86,6 +88,22 @@ export function MainBar({
               />
             </svg>
           </button>
+
+          {isAuthenticated && (
+            <Link
+              className="navbar-doble__action navbar-doble__action--notifications"
+              to={hrefs.notifications}
+              aria-label={`Notificaciones${unreadNotifications ? `, ${unreadNotifications} sin leer` : ""}`}
+            >
+              <span className="navbar-doble__notification-icon">
+                <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {unreadNotifications > 0 && <span className="navbar-doble__notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+              </span>
+              <span className="navbar-doble__action-label">Notificaciones</span>
+            </Link>
+          )}
 
           <a className="navbar-doble__action navbar-doble__action--favorites" href={hrefs.favorites}>
             <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

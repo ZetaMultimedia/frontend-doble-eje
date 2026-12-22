@@ -9,6 +9,7 @@ import { ThemeSwitch } from "./ThemeSwitch";
 interface BottomBarProps {
   hrefs: NavHrefs;
   isOpen: boolean;
+  unreadNotifications?: number;
   onNavigate: () => void;
   theme: Theme;
   onToggleTheme: () => void;
@@ -21,6 +22,7 @@ interface BottomBarProps {
 export function BottomBar({
   hrefs,
   isOpen,
+  unreadNotifications = 0,
   onNavigate,
   theme,
   onToggleTheme,
@@ -114,6 +116,14 @@ export function BottomBar({
                   <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 1.5c-3.32 0-6 2.02-6 4.5V20h12v-2c0-2.48-2.68-4.5-6-4.5zm0 1.5c2.6 0 4.5 1.44 4.5 3v.5h-9V18c0-1.56 1.9-3 4.5-3z" fill="currentColor" />
                 </svg>
                 <span>Iniciar sesión</span>
+              </Link>
+            )}
+            {isAuthenticated && (
+              <Link className="navbar-doble__drawer-action" to={hrefs.notifications} onClick={onNavigate}>
+                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>Notificaciones{unreadNotifications > 0 ? ` (${unreadNotifications})` : ""}</span>
               </Link>
             )}
             {isAuthenticated && !isMasterAdmin && (

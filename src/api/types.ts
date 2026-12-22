@@ -45,6 +45,40 @@ export interface Paginated<T> {
 	totalPages: number;
 }
 
+export type NotificationEvent =
+	| "SHIPPING_SCHEDULED"
+	| "SHIPPING_SAME_DAY"
+	| "PAYMENT_PENDING"
+	| "ORDER_UNSCHEDULED"
+	| "COUPON_RELEASED"
+	| "COUPON_EXPIRING"
+	| "VISIT_CONFIRMED"
+	| "VISIT_SAME_DAY";
+
+export type NotificationChannel = "IN_APP" | "EMAIL" | "PUSH" | "WHATSAPP";
+export type NotificationState = "QUEUED" | "PROCESSING" | "SENT" | "FAILED";
+
+export interface AppNotification {
+	_id: string;
+	userId: string;
+	event: NotificationEvent;
+	title: string;
+	body: string;
+	data: Record<string, unknown>;
+	channels: NotificationChannel[];
+	state: NotificationState;
+	scheduledAt?: string;
+	readAt?: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface NotificationListResponse {
+	items: AppNotification[];
+	total: number;
+	unread: number;
+}
+
 export interface Category {
 	_id: string;
 	name: string;

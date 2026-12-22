@@ -47,4 +47,8 @@ export const queryKeys = {
 		list: (params: import("./types").UserListParams = {}) => ["users", "list", params] as const,
 		detail: (id: string) => ["users", "detail", id] as const,
 	},
+	notifications: {
+		all: ["notifications"] as const,
+		mine: (page = 1, limit = 20) => ["notifications", "mine", { page, limit }] as const,
+	},
 };
