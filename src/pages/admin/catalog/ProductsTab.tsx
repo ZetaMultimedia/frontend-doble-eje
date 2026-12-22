@@ -163,8 +163,8 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 		permanentDeleteProduct.mutate(
 			{ id: toPermanentDelete._id, password: hardDeletePassword },
 			{
-				onSuccess: () => {
-					onNotice(`Eliminaste definitivamente "${toPermanentDelete.name}".`);
+				onSuccess: (result) => {
+					onNotice(result.message ?? `Eliminaste definitivamente "${toPermanentDelete.name}".`);
 					setToPermanentDelete(null);
 					setHardDeletePassword("");
 				},

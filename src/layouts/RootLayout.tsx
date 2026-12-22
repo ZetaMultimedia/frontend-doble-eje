@@ -5,12 +5,14 @@ import { ChatWidget } from "@/components/chat/ChatWidget";
 import { AppNavbar } from "@/components/navbar";
 import { PATHS } from "@/router/paths";
 import { useAuthStore } from "@/store/auth.store";
+import { useThemePreference } from "@/hooks/useThemePreference";
 
 // Common layout for every page. The session is checked once when the app
 // loads, so reloading the page keeps the user logged in.
 export function RootLayout() {
 	const checkSession = useAuthStore((state) => state.checkSession);
 	const pathname = useLocation().pathname;
+	useThemePreference();
 	const isHome = pathname === PATHS.home;
 	const isAdminPanel = pathname === PATHS.admin || pathname.startsWith(`${PATHS.admin}/`);
 
