@@ -45,7 +45,7 @@ function parentId(category: { parent_id?: string | { _id: string } | null }) {
 export function KitBuilderPage() {
 	const navigate = useNavigate();
 	const addKit = useCartStore((state) => state.addKit);
-	const products = useProducts({ page: 1, limit: 100, sort: "name" });
+	const products = useProducts({ page: 1, limit: 50, sort: "name" });
 	const categories = useCategories();
 	const activeProducts = useMemo(
 		() => (products.data?.items ?? []).filter((product) => product.active),
@@ -220,11 +220,16 @@ export function KitBuilderPage() {
 							>
 								<option value="">Seleccionar producto inicial</option>
 								{activeProducts.map((product) => (
-									<option key={product._id} value={product._id} disabled={product.stock <= 0}>
+									<option key={product._id} value={product._id}>
 										{product.name} — {formatPrice(product.price, product.currency)}{product.stock <= 0 ? " (sin stock)" : ""}
 									</option>
 								))}
 							</Form.Select>
+							{products.isError && (
+								<Alert variant="danger" className="mt-3 mb-0">
+									No pudimos cargar los productos del catálogo. Actualizá la página e intentá nuevamente.
+								</Alert>
+							)}
 							{!products.isPending && !products.isError && activeProducts.length === 0 && (
 								<Alert variant="warning" className="mt-3 mb-0">
 									No hay productos activos para usar como base. Activá al menos un producto en el catálogo.
