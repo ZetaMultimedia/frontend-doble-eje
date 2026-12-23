@@ -9,6 +9,7 @@ import type { Category, Product, ProductInput } from "@/api/types";
 import { productCategoryId, productCategoryName } from "@/utils/format";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { adminDrafts } from "@/utils/adminDrafts";
+import { useAuthStore } from "@/store/auth.store";
 
 const MAX_IMAGES = 10;
 
@@ -79,9 +80,9 @@ function manualPublicId() {
 	return `manual-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function defaultValues(product?: Product): ProductFormInput {
+function defaultValues(product: Product | undefined, adminId: string): ProductFormInput {
 	if (!product) {
-		const draft = adminDrafts.productCreate.read<ProductFormInput>();
+		const draft = adminDrafts.productCreate.read<ProductFormInput>(adminId);
 		return draft?.values ?? {
 			name: "",
 			description: "",
@@ -116,13 +117,14 @@ interface ProductFormModalProps {
 // Mount it only while open (with a key per product) so it starts clean.
 export function ProductFormModal({ product, categories, onClose, onSaved }: ProductFormModalProps) {
 	const isEdit = Boolean(product);
+	const adminId = useAuthStore((state) => state.user?.id ?? "anonymous");
 	const createProduct = useCreateProduct();
 	const updateProduct = useUpdateProduct();
 	const [formError, setFormError] = useState<string | null>(null);
 	const [newImageUrl, setNewImageUrl] = useState("");
 	const [imageError, setImageError] = useState<string | null>(null);
 	const [draftRestored, setDraftRestored] = useState(
-		() => !product && Boolean(adminDrafts.productCreate.read<ProductFormInput>()),
+		() => !product && Boolean(adminDrafts.productCreate.read<ProductFormInput>(adminId)),
 	);
 	const [draftEnabled, setDraftEnabled] = useState(true);
 
@@ -136,7 +138,7 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 	} = useForm<ProductFormInput, unknown, ProductFormValues>({
 		resolver: zodResolver(productSchema),
 		mode: "onTouched",
-		defaultValues: defaultValues(product),
+		defaultValues: defaultValues(product, adminId),
 	});
 	const images = useFieldArray({ control, name: "images" });
 	const watchedValues = useWatch({ control });
@@ -144,9 +146,9 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 
 	useEffect(() => {
 		if (!product && draftEnabled && draftPayload) {
-			adminDrafts.productCreate.write(JSON.parse(draftPayload) as ProductFormInput);
+			adminDrafts.productCreate.write(adminId, JSON.parse(draftPayload) as ProductFormInput);
 		}
-	}, [draftEnabled, draftPayload, product]);
+	}, [adminId, draftEnabled, draftPayload, product]);
 
 	// Active categories, plus the product's current one if it was deactivated
 	// (so editing other fields does not force a category change).
@@ -190,7 +192,7 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 				onSaved(`Guardaste los cambios de "${values.name}".`);
 			} else {
 				await createProduct.mutateAsync(values);
-				adminDrafts.productCreate.clear();
+				adminDrafts.productCreate.clear(adminId);
 				onSaved(`Creaste el producto "${values.name}".`);
 			}
 		} catch (error) {
@@ -240,8 +242,8 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 								size="sm"
 								variant="outline-secondary"
 								onClick={() => {
-									adminDrafts.productCreate.clear();
-									reset(defaultValues(product));
+									adminDrafts.productCreate.clear(adminId);
+									reset(defaultValues(product, adminId));
 									setDraftRestored(false);
 									setDraftEnabled(false);
 								}}

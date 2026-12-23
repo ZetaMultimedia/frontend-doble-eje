@@ -7,7 +7,7 @@ import {
 } from "./storage";
 
 const DRAFT_VERSION = 1;
-const PRODUCT_CREATE_DRAFT_KEY = STORAGE_KEYS.adminProductDraft;
+const PRODUCT_CREATE_DRAFT_PREFIX = STORAGE_KEYS.adminProductDraftPrefix;
 
 export interface StoredDraft<T> {
 	version: number;
@@ -41,10 +41,16 @@ function clearDraft(key: string) {
 
 export const adminDrafts = {
 	productCreate: {
-		key: PRODUCT_CREATE_DRAFT_KEY,
-		read: <T>() => readDraft<T>(PRODUCT_CREATE_DRAFT_KEY, "de-admin-draft:product:new"),
-		write: <T>(values: T) => writeDraft(PRODUCT_CREATE_DRAFT_KEY, values),
-		clear: () => clearDraft(PRODUCT_CREATE_DRAFT_KEY),
+		key: (adminId: string) => `${PRODUCT_CREATE_DRAFT_PREFIX}:${encodeURIComponent(adminId)}`,
+		read: <T>(adminId: string) => {
+			const key = `${PRODUCT_CREATE_DRAFT_PREFIX}:${encodeURIComponent(adminId)}`;
+			migrateStorageKey("local", PRODUCT_CREATE_DRAFT_PREFIX, key);
+			migrateStorageKey("local", "de-admin-draft:product:new", key);
+			return readDraft<T>(key);
+		},
+		write: <T>(adminId: string, values: T) =>
+			writeDraft(`${PRODUCT_CREATE_DRAFT_PREFIX}:${encodeURIComponent(adminId)}`, values),
+		clear: (adminId: string) => clearDraft(`${PRODUCT_CREATE_DRAFT_PREFIX}:${encodeURIComponent(adminId)}`),
 	},
 	coupon: {
 		key: (adminId: string, couponId: string) =>

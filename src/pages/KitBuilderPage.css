@@ -13,6 +13,10 @@
 	color: #fff;
 }
 
+.kit-heading :is(h1, h2, h3, h4, h5, h6) {
+	color: #fff;
+}
+
 .kit-heading::after {
 	position: absolute;
 	right: 18%;
@@ -46,6 +50,9 @@
 	width: clamp(4rem, 8vw, 6rem);
 	height: clamp(4rem, 8vw, 6rem);
 	margin-bottom: 1.25rem;
+	padding: 0.3rem;
+	border: 1px solid rgba(255, 255, 255, 0.22);
+	background: #fff;
 	object-fit: contain;
 }
 
