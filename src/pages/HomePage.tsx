@@ -224,7 +224,7 @@ export function HomePage() {
 									<Col key={category._id}>
 										<Link
 											to={`${PATHS.catalog}?category=${encodeURIComponent(category._id)}`}
-											className="home-category-card"
+											className={`home-category-card${image ? "" : " home-category-card--fallback"}`}
 											style={!image ? { backgroundImage: `url("${genericBannerBackground}")` } : undefined}
 										>
 											{image && <img src={image} alt="" loading="lazy" decoding="async" />}
