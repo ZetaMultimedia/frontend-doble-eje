@@ -12,6 +12,13 @@ export function useProducts(params: ProductListParams = {}) {
 	});
 }
 
+export function useTopSellingProducts(limit = 10) {
+	return useQuery({
+		queryKey: queryKeys.products.topSelling(limit),
+		queryFn: ({ signal }) => productsService.topSelling(limit, signal),
+	});
+}
+
 export function useProduct(id: string | undefined) {
 	return useQuery({
 		queryKey: queryKeys.products.detail(id ?? ""),
