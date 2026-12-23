@@ -47,9 +47,6 @@ const customerOf = (order: Order) => {
 	return "Cliente";
 };
 
-const confirmed = (order: Order) =>
-	order.status === "PAID" || order.payment_status === "APPROVED";
-
 export function AdminDistributionsPage() {
 	const ordersQuery = useOrders();
 	const updateShipping = useUpdateShipping();
@@ -57,15 +54,18 @@ export function AdminDistributionsPage() {
 	const [dayFilter, setDayFilter] = useState("");
 	const [notice, setNotice] = useState<string | null>(null);
 
-	const confirmedOrders = useMemo(() => (ordersQuery.data ?? []).filter(confirmed), [ordersQuery.data]);
+	const shippingOrders = useMemo(
+		() => (ordersQuery.data ?? []).filter((order) => order.status !== "CANCELLED"),
+		[ordersQuery.data],
+	);
 	const grouped = useMemo(() => {
 		const groups = new Map<string, Order[]>();
-		for (const order of confirmedOrders) {
+		for (const order of shippingOrders) {
 			const postalCode = postalCodeOf(order);
 			groups.set(postalCode, [...(groups.get(postalCode) ?? []), order]);
 		}
 		return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, "es"));
-	}, [confirmedOrders]);
+	}, [shippingOrders]);
 
 	const error = ordersQuery.error;
 	const loading = ordersQuery.isPending;
@@ -113,7 +113,7 @@ export function AdminDistributionsPage() {
 			)}
 
 			<div className="distribution-summary">
-				<Card><Card.Body><span>Confirmados</span><strong>{confirmedOrders.length}</strong></Card.Body></Card>
+				<Card><Card.Body><span>Pedidos para envío</span><strong>{shippingOrders.length}</strong></Card.Body></Card>
 				<Card><Card.Body><span>Códigos postales</span><strong>{grouped.length}</strong></Card.Body></Card>
 				<Card><Card.Body><span>Código por defecto</span><strong>4000</strong></Card.Body></Card>
 			</div>
@@ -163,9 +163,9 @@ export function AdminDistributionsPage() {
 								);
 							})}
 
-							{confirmedOrders.length === 0 && (
+							{shippingOrders.length === 0 && (
 								<Alert variant="light" className="distribution-empty">
-									Todavía no hay pedidos con pago confirmado para distribuir.
+									Todavía no hay pedidos para distribuir.
 								</Alert>
 							)}
 						</div>
