@@ -67,3 +67,11 @@ svg {
   -webkit-appearance: none;
   margin: 0;
 }
+ .admin-action-icon {
+	display: inline-block;
+	min-width: 1em;
+	font-size: 1.1em;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+}

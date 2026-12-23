@@ -17,6 +17,7 @@ import { productDetailPath } from "@/router/paths";
 import { formatPrice, productCategoryName, productSubcategoryName } from "@/utils/format";
 import { parseCatalogImport, toProductInput } from "@/utils/catalogImport";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
+import { AdminActionIcon } from "@/components/admin/AdminActionIcon";
 import { ConfirmModal } from "./ConfirmModal";
 import { ProductFormModal } from "./ProductFormModal";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/utils/storage";
@@ -489,12 +490,12 @@ export function ProductsTab({
 										</td>
 										<td>
 											{product.active ? (
-												<Badge bg="success">Activo</Badge>
+												<Badge bg="success" title="Activo"><AdminActionIcon kind="visibility" /><span className="visually-hidden">Activo</span></Badge>
 											) : (
-												<Badge bg="secondary">Inactivo</Badge>
+												<Badge bg="secondary" title="Inactivo"><AdminActionIcon kind="visibility" /><span className="visually-hidden">Inactivo</span></Badge>
 											)}
-											{product.featured && <Badge bg="warning" text="dark" className="ms-1">Destacado</Badge>}
-											{product.hidden && <Badge bg="dark" className="ms-1">Oculto</Badge>}
+											{product.featured && <Badge bg="warning" text="dark" className="ms-1" title="Destacado"><AdminActionIcon kind="feature" /><span className="visually-hidden">Destacado</span></Badge>}
+											{product.hidden && <Badge bg="dark" className="ms-1" title="Oculto"><AdminActionIcon kind="visibility" /><span className="visually-hidden">Oculto</span></Badge>}
 										</td>
 										<td className="text-end text-nowrap">
 											<Button
@@ -504,7 +505,7 @@ export function ProductsTab({
 												onClick={() => onApplyCoupon(product._id)}
 												aria-label={`Aplicar cupón a ${product.name}`}
 											>
-												Aplicar cupón
+												<AdminActionIcon kind="coupon" />
 											</Button>
 											<Button
 												size="sm"
@@ -516,8 +517,10 @@ export function ProductsTab({
 														{ onError: (error) => onNotice(errorMessage(error)) },
 													)
 												}
+												aria-label={product.featured ? `Quitar destacado de ${product.name}` : `Destacar ${product.name}`}
+												title={product.featured ? "Quitar destacado" : "Destacar"}
 											>
-												{product.featured ? "Quitar destacado" : "Destacar"}
+												<AdminActionIcon kind="feature" />
 											</Button>
 											<Button
 												size="sm"
@@ -529,8 +532,10 @@ export function ProductsTab({
 														{ onError: (error) => onNotice(errorMessage(error)) },
 													)
 												}
+												aria-label={product.hidden ? `Mostrar ${product.name}` : `Ocultar ${product.name}`}
+												title={product.hidden ? "Mostrar" : "Ocultar"}
 											>
-												{product.hidden ? "Mostrar" : "Ocultar"}
+												<AdminActionIcon kind="visibility" />
 											</Button>
 											<Button
 												size="sm"
@@ -543,8 +548,10 @@ export function ProductsTab({
 														onError: (error) => onNotice(`No se pudo duplicar: ${errorMessage(error)}`),
 													})
 												}
+												aria-label={`Duplicar ${product.name}`}
+												title="Duplicar"
 											>
-												Duplicar
+												<AdminActionIcon kind="duplicate" />
 											</Button>
 											<Button
 												size="sm"
@@ -553,7 +560,7 @@ export function ProductsTab({
 												onClick={() => setForm({ mode: "edit", product })}
 												aria-label={`Editar ${product.name}`}
 											>
-												Editar
+												<AdminActionIcon kind="edit" />
 											</Button>
 											{product.active ? (
 												<>
@@ -562,7 +569,7 @@ export function ProductsTab({
 														className="btn btn-sm btn-outline-secondary me-1"
 														aria-label={`Ver ${product.name} en la tienda`}
 													>
-														Ver
+														<AdminActionIcon kind="view" />
 													</Link>
 													<Button
 														size="sm"
@@ -573,7 +580,7 @@ export function ProductsTab({
 														}}
 														aria-label={`Eliminar ${product.name}`}
 													>
-														Eliminar
+														<AdminActionIcon kind="delete" />
 													</Button>
 												</>
 											) : (
