@@ -63,5 +63,23 @@ export const adminDrafts = {
 			clearDraft(
 				`${STORAGE_KEYS.adminCouponDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(couponId)}`,
 			),
+		list: (adminId: string) => {
+			const drafts: Array<{ couponId: string; draft: StoredDraft<unknown> }> = [];
+			const prefix = `${STORAGE_KEYS.adminCouponDraftPrefix}:${encodeURIComponent(adminId)}:`;
+			try {
+				for (let index = 0; index < localStorage.length; index += 1) {
+					const key = localStorage.key(index);
+					if (!key?.startsWith(prefix)) continue;
+					const couponId = decodeURIComponent(key.slice(prefix.length));
+					const raw = localStorage.getItem(key);
+					if (!raw) continue;
+					const draft = JSON.parse(raw) as StoredDraft<unknown>;
+					if (draft.version === DRAFT_VERSION && draft.values) drafts.push({ couponId, draft });
+				}
+			} catch {
+				// Draft listing is best effort; the form remains usable.
+			}
+			return drafts.sort((a, b) => b.draft.savedAt.localeCompare(a.draft.savedAt));
+		},
 	},
 };

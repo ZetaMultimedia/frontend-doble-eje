@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, Badge, Button, Container, Form, Pagination, Placeholder, Table } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "@/api/errors";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { useCoupons, useDeleteCoupon, useUpdateCoupon } from "@/api/hooks/useCoupons";
+import { useCurrentUser } from "@/store/auth.store";
+import { adminDrafts } from "@/utils/adminDrafts";
 import type { Coupon } from "@/api/services/coupons.service";
 import { ConfirmModal } from "./catalog/ConfirmModal";
 import { CouponFormModal } from "./coupons/CouponFormModal";
@@ -15,13 +17,24 @@ const PAGE_SIZE = 10;
 const errorMessage = (error: unknown) =>
 	error instanceof ApiError ? error.message : "Algo salió mal. Probá de nuevo.";
 
+const newDraftId = () =>
+	`new-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+
+const draftName = (values: unknown) =>
+	values && typeof values === "object" && "name" in values && typeof values.name === "string" && values.name.trim()
+		? values.name
+		: "Nueva promoción sin nombre";
+
 export function AdminCouponsPage() {
 	// Panel/Metrics puede enlazar a /admin/promociones?nuevo=1&usuario=ID&producto=ID&categoria=ID
 	// para crear una campaña a partir de un hallazgo.
 	const [searchParams, setSearchParams] = useSearchParams();
+	const currentUser = useCurrentUser();
 	const [page, setPage] = useState(1);
 	const [editing, setEditing] = useState<Coupon | null>(null);
 	const [creating, setCreating] = useState(searchParams.get("nuevo") === "1");
+	const [draftId, setDraftId] = useState(searchParams.get("borrador") ?? newDraftId());
+	const [draftVersion, setDraftVersion] = useState(0);
 	const [toDeactivate, setToDeactivate] = useState<Coupon | null>(null);
 	const [toDelete, setToDelete] = useState<Coupon | null>(null);
 	const [deletePassword, setDeletePassword] = useState("");
@@ -34,6 +47,22 @@ export function AdminCouponsPage() {
 	const remove = useDeleteCoupon();
 	const data = coupons.data;
 
+	const drafts = useMemo(
+		() => {
+			void draftVersion;
+			return currentUser ? adminDrafts.coupon.list(currentUser.id) : [];
+		},
+		[currentUser, draftVersion],
+	);
+
+	useEffect(() => {
+		const onStorage = () => setDraftVersion((current) => current + 1);
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, []);
+
+	const refreshDrafts = () => setDraftVersion((current) => current + 1);
+
 	const prefill = {
 		userId: searchParams.get("usuario") ?? undefined,
 		productId: searchParams.get("producto") ?? undefined,
@@ -43,6 +72,7 @@ export function AdminCouponsPage() {
 	const closeForm = () => {
 		setCreating(false);
 		setEditing(null);
+		refreshDrafts();
 		if (searchParams.has("nuevo")) setSearchParams({}, { replace: true });
 	};
 
@@ -88,8 +118,72 @@ export function AdminCouponsPage() {
 		<Container className="py-4">
 			<div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 				<h1 className="h3 mb-0">Promociones y cupones</h1>
-				<Button onClick={() => setCreating(true)}>Nueva promoción</Button>
+				<Button
+					onClick={() => {
+						setDraftId(newDraftId());
+						setCreating(true);
+					}}
+				>
+					Nueva promoción
+				</Button>
 			</div>
+
+			{drafts.length > 0 && (
+				<Alert variant="light" className="border" role="region" aria-label="Borradores de promociones">
+					<div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+						<strong>Borradores de promociones</strong>
+						<Badge bg="secondary">{drafts.length}</Badge>
+					</div>
+					<div className="d-grid gap-2">
+						{drafts.map(({ couponId, draft }) => {
+							const existingCoupon = data?.items.find((coupon) => coupon._id === couponId);
+							const canContinue = couponId.startsWith("new-") || Boolean(existingCoupon);
+							return (
+								<div key={couponId} className="d-flex flex-wrap align-items-center gap-2 border rounded p-2">
+									<div className="me-auto">
+										<strong>{draftName(draft.values)}</strong>
+										<div className="small text-body-secondary">
+											{couponId.startsWith("new-") ? "Nueva promoción" : "Edición"} · guardado{" "}
+											{new Date(draft.savedAt).toLocaleString("es-AR")}
+										</div>
+									</div>
+									<Button
+										size="sm"
+										variant="primary"
+										disabled={!canContinue}
+										onClick={() => {
+											setDraftId(couponId);
+											if (existingCoupon) {
+												setEditing(existingCoupon);
+												setCreating(false);
+											} else {
+												setCreating(true);
+											}
+										}}
+									>
+										Continuar
+									</Button>
+									<Button
+										size="sm"
+										variant="outline-secondary"
+										onClick={() => {
+											if (currentUser) adminDrafts.coupon.clear(currentUser.id, couponId);
+											refreshDrafts();
+										}}
+									>
+										Descartar
+									</Button>
+								</div>
+							);
+						})}
+					</div>
+					{drafts.some(({ couponId }) => !couponId.startsWith("new-") && !data?.items.some((coupon) => coupon._id === couponId)) && (
+						<div className="small text-body-secondary mt-2">
+							Las ediciones de promociones que no están en esta página se pueden continuar desde su promoción correspondiente.
+						</div>
+					)}
+				</Alert>
+			)}
 
 			{notice && (
 				<Alert variant="success" dismissible onClose={() => setNotice(null)} role="status">
@@ -237,6 +331,7 @@ export function AdminCouponsPage() {
 					show
 					coupon={editing}
 					prefill={creating ? prefill : undefined}
+					draftId={draftId}
 					onClose={closeForm}
 					onSaved={(message) => {
 						setNotice(message);

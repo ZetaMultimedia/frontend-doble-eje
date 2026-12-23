@@ -9,7 +9,7 @@ import { useProducts } from "@/api/hooks/useProducts";
 import { useCreateCoupon, useUpdateCoupon } from "@/api/hooks/useCoupons";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useCurrentUser } from "@/store/auth.store";
-import { adminDrafts, type StoredDraft } from "@/utils/adminDrafts";
+import { adminDrafts } from "@/utils/adminDrafts";
 import type { Coupon, CouponInput } from "@/api/services/coupons.service";
 import { endOfDayIso, parentIdOf, startOfDayIso, toDateInput } from "./couponUtils";
 
@@ -65,6 +65,7 @@ interface Props {
 	show: boolean;
 	coupon?: Coupon | null;
 	prefill?: CouponPrefill;
+	draftId?: string;
 	onClose: () => void;
 	onSaved: (message: string) => void;
 }
@@ -88,9 +89,8 @@ function defaults(coupon?: Coupon | null, prefill?: CouponPrefill): FormValues {
 	};
 }
 
-export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Props) {
+export function CouponFormModal({ show, coupon, prefill, draftId: providedDraftId, onClose, onSaved }: Props) {
 	const [serverError, setServerError] = useState<string | null>(null);
-	const [draft, setDraft] = useState<StoredDraft<FormValues> | null>(null);
 	const [draftReady, setDraftReady] = useState(false);
 	const [productSearch, setProductSearch] = useState("");
 	const [productPage, setProductPage] = useState(1);
@@ -126,7 +126,7 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 	const selectedSubcategoryIds = useWatch({ control, name: "subcategoryIds" });
 	const formValues = useWatch({ control });
 	const adminId = currentUser?.id;
-	const draftId = coupon?._id ?? "new";
+	const draftId = providedDraftId ?? coupon?._id ?? "new";
 
 	useEffect(() => {
 		if (!show || !adminId) return;
@@ -134,15 +134,14 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 			const stored = adminDrafts.coupon.read<FormValues>(adminId, draftId);
 			if (!stored || !schema.safeParse(stored.values).success) {
 				if (stored) adminDrafts.coupon.clear(adminId, draftId);
-				setDraft(null);
 				setDraftReady(true);
 				return;
 			}
-			setDraft(stored);
-			setDraftReady(false);
+			reset(stored.values);
+			setDraftReady(true);
 		});
 		return () => window.clearTimeout(timer);
-	}, [adminId, draftId, show]);
+	}, [adminId, draftId, reset, show]);
 
 	useEffect(() => {
 		if (!show || !adminId || !draftReady) return;
@@ -150,17 +149,9 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 		return () => window.clearTimeout(timer);
 	}, [adminId, draftId, draftReady, formValues, show]);
 
-	const restoreDraft = () => {
-		if (!draft) return;
-		reset(draft.values);
-		setDraft(null);
-		setDraftReady(true);
-	};
-
-	const discardDraft = () => {
-		if (adminId) adminDrafts.coupon.clear(adminId, draftId);
-		setDraft(null);
-		setDraftReady(true);
+	const handleClose = () => {
+		if (show && adminId && draftReady) adminDrafts.coupon.write(adminId, draftId, formValues);
+		onClose();
 	};
 
 	const toggleIds = (
@@ -218,7 +209,7 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 	const err = (field: keyof FormValues) => errors[field]?.message as string | undefined;
 
 	return (
-		<Modal show={show} onHide={pending ? undefined : onClose} size="lg" centered>
+		<Modal show={show} onHide={pending ? undefined : handleClose} size="lg" centered>
 			<Form onSubmit={handleSubmit(onSubmit)} noValidate>
 				<Modal.Header closeButton={!pending}>
 					<Modal.Title as="h2" className="h5">
@@ -226,21 +217,6 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 					</Modal.Title>
 				</Modal.Header>
 				<Modal.Body>
-					{draft && (
-						<Alert variant="info" role="status">
-							<div className="d-flex flex-wrap align-items-center gap-2">
-								<span className="me-auto">
-									Hay un borrador guardado del {new Date(draft.savedAt).toLocaleString("es-AR")}.
-								</span>
-								<Button size="sm" variant="primary" onClick={restoreDraft}>
-									Recuperar borrador
-								</Button>
-								<Button size="sm" variant="outline-secondary" onClick={discardDraft}>
-									Descartar
-								</Button>
-							</div>
-						</Alert>
-					)}
 					{serverError && (
 						<Alert variant="danger" role="alert">
 							{serverError}
@@ -457,7 +433,7 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 					</Row>
 				</Modal.Body>
 				<Modal.Footer>
-					<Button variant="outline-secondary" onClick={onClose} disabled={pending}>
+					<Button variant="outline-secondary" onClick={handleClose} disabled={pending}>
 						Cancelar
 					</Button>
 					<Button type="submit" disabled={pending}>
