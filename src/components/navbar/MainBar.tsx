@@ -164,7 +164,7 @@ export function MainBar({
               </svg>
               <span className="navbar-doble__action-label">Mi Cuenta</span>
             </Link>
-          ) : (
+          ) : !isAuthenticated ? (
             <Link className="navbar-doble__action navbar-doble__action--account" to={hrefs.login}>
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
@@ -174,7 +174,7 @@ export function MainBar({
               </svg>
               <span className="navbar-doble__action-label">Iniciar sesión</span>
             </Link>
-          )}
+          ) : null}
 
           {isAdmin && (
             <Link className="navbar-doble__action navbar-doble__action--admin" to={hrefs.admin}>
