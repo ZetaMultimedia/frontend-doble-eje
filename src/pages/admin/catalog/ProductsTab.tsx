@@ -398,7 +398,7 @@ export function ProductsTab({
 						{products.isPlaceholderData && " · actualizando…"}
 					</div>
 					<div className={products.isPlaceholderData ? "opacity-50" : undefined}>
-						<Table responsive hover className="align-middle">
+						<Table responsive hover className="align-middle admin-products-table">
 							<thead>
 								<tr>
 									<th scope="col">
@@ -468,11 +468,18 @@ export function ProductsTab({
 											)}
 										</td>
 										<td>
-											<div className="fw-semibold">{product.name}</div>
+											<Button
+												variant="link"
+												className="admin-product-name fw-semibold"
+												onClick={() => setForm({ mode: "edit", product })}
+												aria-label={`Editar ${product.name}`}
+											>
+												{product.name}
+											</Button>
 										</td>
 										<td>{productCategoryName(product) ?? "Sin categoría"}</td>
 										<td>{productSubcategoryName(product) ?? "—"}</td>
-										<td className="text-end text-nowrap">
+										<td className="text-end text-nowrap admin-products-actions">
 											{formatPrice(product.price, product.currency)}
 										</td>
 										<td className="text-end">
