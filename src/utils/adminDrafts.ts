@@ -82,4 +82,21 @@ export const adminDrafts = {
 			return drafts.sort((a, b) => b.draft.savedAt.localeCompare(a.draft.savedAt));
 		},
 	},
+	user: {
+		key: (adminId: string, userId: string) =>
+			`${STORAGE_KEYS.adminUserDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(userId)}`,
+		read: <T>(adminId: string, userId: string) =>
+			readDraft<T>(
+				`${STORAGE_KEYS.adminUserDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(userId)}`,
+			),
+		write: <T>(adminId: string, userId: string, values: T) =>
+			writeDraft(
+				`${STORAGE_KEYS.adminUserDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(userId)}`,
+				values,
+			),
+		clear: (adminId: string, userId: string) =>
+			clearDraft(
+				`${STORAGE_KEYS.adminUserDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(userId)}`,
+			),
+	},
 };

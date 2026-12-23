@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Col, Form, Modal, Row } from "react-bootstrap";
 import { z } from "zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ApiError } from "@/api/errors";
 import { useCreateUser, useUpdateUser } from "@/api/hooks/useUsers";
+import { useCurrentUser } from "@/store/auth.store";
+import { adminDrafts } from "@/utils/adminDrafts";
 import type { AdminUser, CreateUserInput, UpdateUserInput, UserRole } from "@/api/types";
 
 const createSchema = z.object({
@@ -30,9 +32,14 @@ interface Props {
 export function UserFormModal({ user, onClose, onSaved }: Props) {
 	const create = useCreateUser();
 	const update = useUpdateUser();
+	const currentUser = useCurrentUser();
 	const pending = create.isPending || update.isPending;
 	const [serverError, setServerError] = useState<string | null>(null);
+	const draftInitialized = useRef<string | null>(null);
 	const isProtectedMaster = user?.role === "MASTER_ADMIN";
+	const adminId = currentUser?.id;
+	const draftId = user?._id ?? user?.id ?? "new";
+	const draftKey = adminId ? `${adminId}:${draftId}` : null;
 
 	const form = useForm<CreateValues>({
 		resolver: zodResolver(createSchema),
@@ -40,11 +47,32 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
 			? { name: user.name, lastname: user.lastname, email: user.email, password: "unchanged", role: user.role, active: user.active }
 			: { name: "", lastname: "", email: "", password: "", role: "CLIENT", active: true },
 	});
+	const values = useWatch({ control: form.control });
+
+	useEffect(() => {
+		if (!adminId) return;
+		const stored = adminDrafts.user.read<CreateValues>(adminId, draftId);
+		if (stored && createSchema.safeParse(stored.values).success) {
+			form.reset(stored.values);
+		} else if (stored) {
+			adminDrafts.user.clear(adminId, draftId);
+		}
+		draftInitialized.current = draftKey;
+	}, [adminId, draftId, draftKey, form]);
+
+	useEffect(() => {
+		if (!adminId || draftInitialized.current !== draftKey) return;
+		const timer = window.setTimeout(() => adminDrafts.user.write(adminId, draftId, values), 700);
+		return () => window.clearTimeout(timer);
+	}, [adminId, draftId, draftKey, values]);
 
 	const submit = (values: CreateValues) => {
 		setServerError(null);
 		const handlers = {
-			onSuccess: () => onSaved(user ? "Usuario actualizado." : "Usuario creado."),
+			onSuccess: () => {
+				if (adminId) adminDrafts.user.clear(adminId, draftId);
+				onSaved(user ? "Usuario actualizado." : "Usuario creado.");
+			},
 			onError: (error: unknown) => {
 				if (error instanceof ApiError) {
 					setServerError(error.status === 409 ? "Ya existe un usuario con ese email." : error.message);
@@ -83,10 +111,15 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
 		}
 	};
 
+	const handleClose = () => {
+		if (adminId && draftInitialized.current === draftKey) adminDrafts.user.write(adminId, draftId, values);
+		onClose();
+	};
+
 	const error = (field: keyof CreateValues) => form.formState.errors[field]?.message;
 
 	return (
-		<Modal show onHide={pending ? undefined : onClose} centered>
+		<Modal show onHide={pending ? undefined : handleClose} centered>
 			<Form onSubmit={form.handleSubmit(submit)}>
 				<Modal.Header closeButton={!pending}>
 					<Modal.Title as="h2" className="h5">{user ? "Editar usuario" : "Nuevo usuario"}</Modal.Title>
@@ -157,7 +190,7 @@ export function UserFormModal({ user, onClose, onSaved }: Props) {
 					</Row>
 				</Modal.Body>
 				<Modal.Footer>
-					<Button variant="outline-secondary" onClick={onClose} disabled={pending}>Cancelar</Button>
+				<Button variant="outline-secondary" onClick={handleClose} disabled={pending}>Cancelar</Button>
 					<Button type="submit" disabled={pending}>{pending ? "Guardando…" : "Guardar"}</Button>
 				</Modal.Footer>
 			</Form>

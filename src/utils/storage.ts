@@ -3,6 +3,7 @@ export const STORAGE_KEYS = {
 	cart: "de:v1:local:cart",
 	adminProductDraft: "de:v1:local:admin-draft:product:new",
 	adminCouponDraftPrefix: "de:v1:local:admin-draft:coupon",
+	adminUserDraftPrefix: "de:v1:local:admin-draft:user",
 	adminCatalogPreferences: "de:v1:session:admin:catalog:preferences",
 } as const;
 
