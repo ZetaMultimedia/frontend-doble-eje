@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Badge, Button, Card, Col, Container, Form, Nav, Row, Spinner } from "react-bootstrap";
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { useLocation } from "react-router-dom";
 import { authService } from "@/api/services/auth.service";
 import { useMyOrders } from "@/api/hooks/useOrders";
 import { useAuthStore } from "@/store/auth.store";
@@ -27,6 +28,7 @@ function MapPosition({ position }: { position: [number, number] }) {
 
 export function AccountPage() {
 	const user = useAuthStore((state) => state.user);
+	const location = useLocation();
 	const setUser = useAuthStore((state) => state.setUser);
 	const orders = useMyOrders();
 	const [firstName, setFirstName] = useState(user?.name ?? "");
@@ -47,6 +49,7 @@ export function AccountPage() {
 	const [locatingPostalCode, setLocatingPostalCode] = useState(false);
 	const [activeTab, setActiveTab] = useState<"account" | "orders">("account");
 	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+	const forcePasswordChange = Boolean((location.state as { forcePasswordChange?: boolean } | null)?.forcePasswordChange);
 
 	useEffect(() => {
 		void authService.getDeliveryLocation().then(({ location }) => {
@@ -144,6 +147,11 @@ export function AccountPage() {
 			</header>
 			{notice && <Alert variant="success" dismissible onClose={() => setNotice(null)}>{notice}</Alert>}
 			{error && <Alert variant="danger" dismissible onClose={() => setError(null)}>{error}</Alert>}
+			{forcePasswordChange && (
+				<Alert variant="warning">
+					Un administrador solicitó un cambio de contraseña. Creá una nueva contraseña para continuar.
+				</Alert>
+			)}
 			<Nav variant="tabs" activeKey={activeTab} onSelect={(key) => setActiveTab(key as "account" | "orders")} className="mb-4">
 				<Nav.Item><Nav.Link eventKey="account">Datos y ubicación</Nav.Link></Nav.Item>
 				<Nav.Item><Nav.Link eventKey="orders">Historial de pedidos <Badge bg="secondary">{orders.data?.length ?? 0}</Badge></Nav.Link></Nav.Item>

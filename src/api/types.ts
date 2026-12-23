@@ -9,6 +9,7 @@ export interface AuthUser {
 	lastname: string;
 	email: string;
 	username?: string;
+	mustChangePassword?: boolean;
 	role: UserRole;
 	active: boolean;
 	featured: boolean;
