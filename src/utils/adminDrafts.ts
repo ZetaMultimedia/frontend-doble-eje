@@ -1,4 +1,10 @@
-import { migrateStorageKey, STORAGE_KEYS } from "./storage";
+import {
+	migrateStorageKey,
+	readRawStorage,
+	removeStorage,
+	STORAGE_KEYS,
+	writeRawStorage,
+} from "./storage";
 
 const DRAFT_VERSION = 1;
 const PRODUCT_CREATE_DRAFT_KEY = STORAGE_KEYS.adminProductDraft;
@@ -9,10 +15,10 @@ export interface StoredDraft<T> {
 	values: T;
 }
 
-function readDraft<T>(key: string): StoredDraft<T> | null {
+function readDraft<T>(key: string, legacyKey?: string): StoredDraft<T> | null {
 	try {
-		migrateStorageKey("local", "de-admin-draft:product:new", key);
-		const raw = localStorage.getItem(key);
+		if (legacyKey) migrateStorageKey("local", legacyKey, key);
+		const raw = readRawStorage("local", key);
 		if (!raw) return null;
 		const draft = JSON.parse(raw) as StoredDraft<T>;
 		return draft.version === DRAFT_VERSION && draft.values ? draft : null;
@@ -22,28 +28,21 @@ function readDraft<T>(key: string): StoredDraft<T> | null {
 }
 
 function writeDraft<T>(key: string, values: T) {
-	try {
-		localStorage.setItem(
-			key,
-			JSON.stringify({ version: DRAFT_VERSION, savedAt: new Date().toISOString(), values }),
-		);
-	} catch {
-		// Draft recovery is best effort; form submission must still work.
-	}
+	writeRawStorage(
+		"local",
+		key,
+		JSON.stringify({ version: DRAFT_VERSION, savedAt: new Date().toISOString(), values }),
+	);
 }
 
 function clearDraft(key: string) {
-	try {
-		localStorage.removeItem(key);
-	} catch {
-		// Ignore storage failures.
-	}
+	removeStorage("local", key);
 }
 
 export const adminDrafts = {
 	productCreate: {
 		key: PRODUCT_CREATE_DRAFT_KEY,
-		read: <T>() => readDraft<T>(PRODUCT_CREATE_DRAFT_KEY),
+		read: <T>() => readDraft<T>(PRODUCT_CREATE_DRAFT_KEY, "de-admin-draft:product:new"),
 		write: <T>(values: T) => writeDraft(PRODUCT_CREATE_DRAFT_KEY, values),
 		clear: () => clearDraft(PRODUCT_CREATE_DRAFT_KEY),
 	},
@@ -67,11 +66,12 @@ export const adminDrafts = {
 			const drafts: Array<{ couponId: string; draft: StoredDraft<unknown> }> = [];
 			const prefix = `${STORAGE_KEYS.adminCouponDraftPrefix}:${encodeURIComponent(adminId)}:`;
 			try {
-				for (let index = 0; index < localStorage.length; index += 1) {
-					const key = localStorage.key(index);
+				const storage = window.localStorage;
+				for (let index = 0; index < storage.length; index += 1) {
+					const key = storage.key(index);
 					if (!key?.startsWith(prefix)) continue;
 					const couponId = decodeURIComponent(key.slice(prefix.length));
-					const raw = localStorage.getItem(key);
+					const raw = readRawStorage("local", key);
 					if (!raw) continue;
 					const draft = JSON.parse(raw) as StoredDraft<unknown>;
 					if (draft.version === DRAFT_VERSION && draft.values) drafts.push({ couponId, draft });
