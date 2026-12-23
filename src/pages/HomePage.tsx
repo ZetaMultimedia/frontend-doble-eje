@@ -1,128 +1,17 @@
 import { createElement } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Card, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero.png";
+import { useCategories } from "@/api/hooks/useCategories";
+import { useProducts } from "@/api/hooks/useProducts";
+import type { Product } from "@/api/types";
 import { PATHS, productDetailPath } from "@/router/paths";
 import "../styles/HomePage.css";
 
-interface ProductImage {
-	url: string;
-	public_id: string;
-}
+const GENERIC_PRODUCT_BACKDROP =
+	"https://res.cloudinary.com/huji9o7c/image/upload/v1797998471/Generic_Backdrop.png";
 
-interface HomeProduct {
-	_id: string;
-	name: string;
-	description: string;
-	price: number;
-	currency: "ARS" | "USD";
-	stock: number;
-	category_id: string;
-	images: ProductImage[];
-}
-
-interface HomeCategory {
-	_id: string;
-	name: string;
-	description: string;
-}
-
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
-function parseProductImage(image: unknown): ProductImage {
-	if (
-		!isRecord(image) ||
-		typeof image.url !== "string" ||
-		typeof image.public_id !== "string"
-	) {
-		throw new Error("La respuesta de productos contiene imágenes inválidas.");
-	}
-
-	return { url: image.url, public_id: image.public_id };
-}
-
-function parseProducts(payload: unknown): HomeProduct[] {
-	if (!isRecord(payload) || !Array.isArray(payload.items)) {
-		throw new Error("La respuesta de productos no tiene el formato esperado.");
-	}
-
-	return payload.items.map((item: unknown) => {
-		if (
-			!isRecord(item) ||
-			typeof item._id !== "string" ||
-			typeof item.name !== "string" ||
-			typeof item.description !== "string" ||
-			typeof item.price !== "number" ||
-			(item.currency !== "ARS" && item.currency !== "USD") ||
-			typeof item.stock !== "number" ||
-			typeof item.category_id !== "string" ||
-			!Array.isArray(item.images)
-		) {
-			throw new Error("La respuesta de productos contiene datos inválidos.");
-		}
-
-		return {
-			_id: item._id,
-			name: item.name,
-			description: item.description,
-			price: item.price,
-			currency: item.currency,
-			stock: item.stock,
-			category_id: item.category_id,
-			images: item.images.map(parseProductImage),
-		};
-	});
-}
-
-function parseCategories(payload: unknown): HomeCategory[] {
-	if (!isRecord(payload) || !Array.isArray(payload.data)) {
-		throw new Error("La respuesta de categorías no tiene el formato esperado.");
-	}
-
-	return payload.data.map((item: unknown) => {
-		if (
-			!isRecord(item) ||
-			typeof item._id !== "string" ||
-			typeof item.name !== "string" ||
-			typeof item.description !== "string"
-		) {
-			throw new Error("La respuesta de categorías contiene datos inválidos.");
-		}
-
-		return {
-			_id: item._id,
-			name: item.name,
-			description: item.description,
-		};
-	});
-}
-
-async function fetchProducts(signal: AbortSignal): Promise<HomeProduct[]> {
-	const response = await fetch(`${API_URL}/products?page=1&limit=8&sort=newest`, {
-		credentials: "include",
-		signal,
-	});
-	if (!response.ok) throw new Error("No pudimos cargar los productos.");
-	const payload: unknown = await response.json();
-	return parseProducts(payload);
-}
-
-async function fetchCategories(signal: AbortSignal): Promise<HomeCategory[]> {
-	const response = await fetch(`${API_URL}/categories`, {
-		credentials: "include",
-		signal,
-	});
-	if (!response.ok) throw new Error("No pudimos cargar las categorías.");
-	const payload: unknown = await response.json();
-	return parseCategories(payload);
-}
-
-function formatPrice(price: number, currency: HomeProduct["currency"]) {
+function formatPrice(price: number, currency: Product["currency"]) {
 	return new Intl.NumberFormat("es-AR", {
 		style: "currency",
 		currency,
@@ -130,8 +19,12 @@ function formatPrice(price: number, currency: HomeProduct["currency"]) {
 	}).format(price);
 }
 
-function categoryProduct(categoryId: string, products: HomeProduct[]) {
-	return products.find((product) => product.category_id === categoryId);
+function categoryProduct(categoryId: string, products: Product[]) {
+	return products.find((product) => {
+		const productCategoryId =
+			typeof product.category_id === "string" ? product.category_id : product.category_id?._id;
+		return productCategoryId === categoryId;
+	});
 }
 
 function SectionHeading({
@@ -182,15 +75,9 @@ function ProductsLoading() {
 }
 
 export function HomePage() {
-	const productsQuery = useQuery({
-		queryKey: ["home", "products"],
-		queryFn: ({ signal }) => fetchProducts(signal),
-	});
-	const categoriesQuery = useQuery({
-		queryKey: ["home", "categories"],
-		queryFn: ({ signal }) => fetchCategories(signal),
-	});
-	const products = productsQuery.data ?? [];
+	const productsQuery = useProducts({ page: 1, limit: 8, sort: "newest" });
+	const categoriesQuery = useCategories();
+	const products = productsQuery.data?.items ?? [];
 	const categories = categoriesQuery.data?.slice(0, 4) ?? [];
 
 	return (
@@ -285,21 +172,14 @@ export function HomePage() {
 						<Row xs={2} lg={4} className="g-2 g-lg-3">
 							{categories.map((category, index) => {
 								const product = categoryProduct(category._id, products);
-								const image = product?.images[0]?.url;
+								const image = product?.images[0]?.url || GENERIC_PRODUCT_BACKDROP;
 								return (
 									<Col key={category._id}>
 										<Link
 											to={`${PATHS.catalog}?category=${encodeURIComponent(category._id)}`}
 											className="home-category-card"
 										>
-											{image && (
-												<img
-													src={image}
-													alt=""
-													loading="lazy"
-													decoding="async"
-												/>
-											)}
+											<img src={image} alt="" loading="lazy" decoding="async" />
 											<span className="home-category-index">
 												0{index + 1} / DOBLE EJE
 											</span>
@@ -344,7 +224,7 @@ export function HomePage() {
 					) : (
 						<Row xs={2} lg={4} className="g-2 g-lg-4">
 							{products.slice(0, 4).map((product, index) => {
-								const image = product.images[0]?.url;
+								const image = product.images[0]?.url || GENERIC_PRODUCT_BACKDROP;
 								return (
 									<Col key={product._id}>
 										<Card className="home-product-card h-100">
@@ -354,16 +234,12 @@ export function HomePage() {
 												aria-label={`Ver ${product.name}`}
 											>
 												<span className="home-product-number">0{index + 1}</span>
-												{image ? (
-													<img
-														src={image}
-														alt={product.name}
-														loading="lazy"
-														decoding="async"
-													/>
-												) : (
-													<span className="home-image-placeholder">DE</span>
-												)}
+												<img
+													src={image}
+													alt={product.name}
+													loading="lazy"
+													decoding="async"
+												/>
 											</Link>
 											<Card.Body>
 												<p className="home-product-stock">
