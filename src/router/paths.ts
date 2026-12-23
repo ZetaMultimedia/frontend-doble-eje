@@ -8,6 +8,7 @@ export const PATHS = {
 	about: "/nosotros",
 	contact: "/contacto",
 	cart: "/carrito",
+	favorites: "/favoritos",
 	login: "/login",
 	register: "/registro",
 	purchases: "/mis-compras",

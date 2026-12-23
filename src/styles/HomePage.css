@@ -78,8 +78,13 @@
 }
 
 [data-bs-theme="light"] .home-page .home-category-card--fallback .home-category-index,
+[data-bs-theme="light"] .home-page .home-category-card--fallback .home-category-content h3,
 [data-bs-theme="light"] .home-page .home-category-card--fallback .home-category-content p {
 	color: rgba(245, 246, 247, 0.72);
+}
+
+[data-bs-theme="light"] .home-page .home-category-card--fallback .home-category-content h3 {
+	color: #f5f6f7;
 }
 
 .home-container {
@@ -411,8 +416,13 @@
 }
 
 .home-category-card--fallback .home-category-index,
+.home-category-card--fallback .home-category-content h3,
 .home-category-card--fallback .home-category-content p {
 	color: rgba(245, 246, 247, 0.72);
+}
+
+.home-category-card--fallback .home-category-content h3 {
+	color: #f5f6f7;
 }
 
 .home-category-card--fallback .home-category-arrow {

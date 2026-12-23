@@ -170,12 +170,12 @@ export function BottomBar({
                 <span>Usuarios</span>
               </Link>
             )}
-            <a className="navbar-doble__drawer-action" href={hrefs.favorites} onClick={onNavigate}>
+            <Link className="navbar-doble__drawer-action" to={hrefs.favorites} onClick={onNavigate}>
               <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M12 20.3 4.65 13A5.2 5.2 0 0 1 12 5.64 5.2 5.2 0 0 1 19.35 13L12 20.3zm0-2.12 6.3-6.25a3.7 3.7 0 1 0-5.23-5.23L12 7.77 10.93 6.7A3.7 3.7 0 1 0 5.7 11.93L12 18.18z" fill="currentColor" />
               </svg>
               <span>Favoritos</span>
-            </a>
+            </Link>
             {isAuthenticated && (
               <button type="button" className="navbar-doble__drawer-action" onClick={onLogout}>
                 <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { Product } from "@/api/types";
 import { productDetailPath } from "@/router/paths";
 import { useCartStore } from "@/store/cart.store";
+import { useFavoritesStore } from "@/store/favorites.store";
 import { formatPrice, productCategoryName } from "@/utils/format";
 
 const GENERIC_PRODUCT_BACKDROP =
@@ -15,6 +16,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
 	const addProduct = useCartStore((state) => state.addProduct);
+	const toggleFavorite = useFavoritesStore((state) => state.toggle);
+	const isFavorite = useFavoritesStore((state) => state.productIds.includes(product._id));
 	const [added, setAdded] = useState(false);
 	const imageUrl = product.images[0]?.url || GENERIC_PRODUCT_BACKDROP;
 	const category = productCategoryName(product);
@@ -56,6 +59,15 @@ export function ProductCard({ product }: ProductCardProps) {
 					</div>
 				</Card.Body>
 			</Link>
+			<button
+				type="button"
+				className={`catalog-product-card__favorite${isFavorite ? " is-active" : ""}`}
+				aria-label={isFavorite ? `Quitar ${product.name} de favoritos` : `Agregar ${product.name} a favoritos`}
+				aria-pressed={isFavorite}
+				onClick={() => toggleFavorite(product._id)}
+			>
+				♥
+			</button>
 			<Card.Footer className="border-0 bg-transparent px-3 pb-3 pt-0 px-lg-4 pb-lg-4">
 				<Button
 					variant={added ? "outline-success" : "primary"}
