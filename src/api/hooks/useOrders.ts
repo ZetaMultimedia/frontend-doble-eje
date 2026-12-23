@@ -12,7 +12,7 @@ export function useMyOrders() {
 	return useQuery({
 		queryKey: queryKeys.orders.mine,
 		queryFn: ({ signal }) => ordersService.listMine(signal),
-		refetchInterval: 30_000,
+		refetchInterval: 10_000,
 		refetchIntervalInBackground: false,
 	});
 }

@@ -21,7 +21,7 @@ export const ordersService = {
 	updatePayment: (id: string, input: PaymentReviewInput) =>
 		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/payment`, {
 			method: "PATCH",
-			body: input,
+			body: { status: input.paymentStatus, reason: input.reason },
 		}),
 	listMine: async (signal?: AbortSignal) =>
 		(await apiFetch(`${ORDERS_URL}/me`, { signal }) as Parameters<typeof normalizeOrder>[0][]).map(normalizeOrder),

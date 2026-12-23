@@ -277,16 +277,6 @@ export function AdminKitCompatibilityPage() {
 								</div>
 							</Card.Body>
 						</Card>
-						{parentCategories.map((category) => (
-							<Button
-								key={category._id}
-								variant="link"
-								className="text-start fw-semibold px-0"
-								onClick={() => startSubcategory(category)}
-							>
-								{category.name}
-							</Button>
-						))}
 						{!allSubcategories.length && <Alert variant="light">Todavía no hay subcategorías.</Alert>}
 						{allSubcategories.map((category) => (
 							<Card key={category._id} className={!category.isActive ? "opacity-50" : undefined}>
@@ -295,8 +285,10 @@ export function AdminKitCompatibilityPage() {
 										<Button variant="link" className="p-0 text-start fw-semibold" onClick={() => startSubcategory(category)}>
 											{category.name}
 										</Button>
-										<div className="small text-body-secondary">
-											{parentCategories.find((parent) => parent._id === category.parent_id)?.name ?? "Categoría sin padre"}
+										<div className="small text-body-secondary d-flex flex-wrap align-items-center gap-2">
+											<Badge bg="light" text="dark" className="border">
+												{parentCategories.find((parent) => parent._id === parentIdOf(category))?.name ?? "Categoría sin padre"}
+											</Badge>
 											{category.description ? ` · ${category.description}` : ""}
 										</div>
 									</div>

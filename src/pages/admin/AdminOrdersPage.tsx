@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, Button, Col, Container, Form, Row, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Col, Container, Form, Modal, Row, Spinner, Table } from "react-bootstrap";
 import { useOrders } from "@/api/hooks/useOrders";
+import { useUpdateShipping } from "@/api/hooks/useShipping";
 import { formatPrice } from "@/utils/format";
 import { ManualOrderModal } from "./orders/ManualOrderModal";
 import { OrderDetailModal } from "./orders/OrderDetailModal";
@@ -15,6 +16,9 @@ export function AdminOrdersPage() {
 	const [to, setTo] = useState("");
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const [creating, setCreating] = useState(false);
+	const [scheduleOrderId, setScheduleOrderId] = useState<string | null>(null);
+	const [scheduledAt, setScheduledAt] = useState("");
+	const updateShipping = useUpdateShipping();
 
 	const text = search.trim().toLowerCase();
 	const visible = (orders.data ?? []).filter((order) => {
@@ -27,6 +31,7 @@ export function AdminOrdersPage() {
 		);
 	});
 	const selected = orders.data?.find((order) => order._id === selectedId);
+	const scheduleOrder = orders.data?.find((order) => order._id === scheduleOrderId);
 	const pending = orders.data?.filter((order) => order.status === "PENDING").length ?? 0;
 
 	return (
@@ -84,6 +89,9 @@ export function AdminOrdersPage() {
 								<td><StatusBadge status={order.status} /></td>
 								<td className="text-end text-nowrap">{formatPrice(order.total, order.currency)}</td>
 								<td className="text-end">
+									<Button size="sm" variant="outline-secondary" className="me-1" onClick={() => { setScheduleOrderId(order._id); setScheduledAt(""); }}>
+										Programar envío
+									</Button>
 									<Button size="sm" variant="outline-primary" onClick={() => setSelectedId(order._id)}>Ver detalle</Button>
 								</td>
 							</tr>
@@ -93,6 +101,38 @@ export function AdminOrdersPage() {
 			)}
 			{selected && <OrderDetailModal key={selected._id} order={selected} onClose={() => setSelectedId(null)} />}
 			{creating && <ManualOrderModal onClose={() => setCreating(false)} />}
+			<Modal show={Boolean(scheduleOrder)} onHide={() => updateShipping.isPending ? undefined : setScheduleOrderId(null)} centered>
+				<Modal.Header closeButton={!updateShipping.isPending}>
+					<Modal.Title>Programar envío</Modal.Title>
+				</Modal.Header>
+				<Modal.Body>
+					<p className="mb-3">
+						Pedido <strong>#{scheduleOrder?._id.slice(-6).toUpperCase()}</strong>. La fecha se puede definir aunque el pago todavía no esté confirmado.
+					</p>
+					<Form.Label htmlFor="admin-order-scheduled-at">Fecha y hora de envío</Form.Label>
+					<Form.Control
+						id="admin-order-scheduled-at"
+						type="datetime-local"
+						value={scheduledAt}
+						onChange={(event) => setScheduledAt(event.target.value)}
+					/>
+				</Modal.Body>
+				<Modal.Footer>
+					<Button variant="outline-secondary" onClick={() => setScheduleOrderId(null)} disabled={updateShipping.isPending}>Cancelar</Button>
+					<Button
+						onClick={() => {
+							if (!scheduleOrderId || !scheduledAt) return;
+							updateShipping.mutate(
+								{ orderId: scheduleOrderId, changes: { status: "SCHEDULED", scheduledAt: new Date(scheduledAt).toISOString() } },
+								{ onSuccess: () => { setScheduleOrderId(null); setScheduledAt(""); } },
+							);
+						}}
+						disabled={!scheduledAt || updateShipping.isPending}
+					>
+						{updateShipping.isPending ? "Guardando..." : "Programar envío"}
+					</Button>
+				</Modal.Footer>
+			</Modal>
 		</Container>
 	);
 }

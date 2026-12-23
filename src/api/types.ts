@@ -17,6 +17,9 @@ export interface AuthUser {
 
 export interface DeliveryLocation {
 	address?: string;
+	postalCode?: string;
+	city?: string;
+	province?: string;
 	reference?: string;
 	location: { type: "Point"; coordinates: [number, number] };
 }
@@ -77,6 +80,8 @@ export type NotificationEvent =
 	| "SHIPPING_SCHEDULED"
 	| "SHIPPING_SAME_DAY"
 	| "PAYMENT_PENDING"
+	| "PAYMENT_APPROVED"
+	| "PAYMENT_REJECTED"
 	| "ORDER_UNSCHEDULED"
 	| "COUPON_RELEASED"
 	| "COUPON_EXPIRING"
