@@ -127,8 +127,14 @@ export function MainBar({
             </Link>
           )}
 
-          <a className="navbar-doble__action navbar-doble__action--favorites" href={hrefs.favorites}>
-            <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <button
+            type="button"
+            className="navbar-doble__action navbar-doble__action--button navbar-doble__action--favorites"
+            aria-label="Favoritos (próximamente)"
+            disabled
+          >
+            <span className="navbar-doble__cart-box">
+              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path
                 className="navbar-doble__heart-fill"
                 d="M12 20.3 4.65 13A5.2 5.2 0 0 1 12 5.64 5.2 5.2 0 0 1 19.35 13L12 20.3z"
@@ -138,9 +144,9 @@ export function MainBar({
                 d="M12 20.3 4.65 13A5.2 5.2 0 0 1 12 5.64 5.2 5.2 0 0 1 19.35 13L12 20.3zm0-2.12 6.3-6.25a3.7 3.7 0 1 0-5.23-5.23L12 7.77 10.93 6.7A3.7 3.7 0 1 0 5.7 11.93L12 18.18z"
                 fill="currentColor"
               />
-            </svg>
-            <span className="navbar-doble__action-label">Favoritos</span>
-          </a>
+              </svg>
+            </span>
+          </button>
 
           {!isMasterAdmin && (
             <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
@@ -153,7 +159,6 @@ export function MainBar({
                 </svg>
                 {cartCount > 0 && <span className="navbar-doble__cart-count">{cartCount}</span>}
               </span>
-              <span className="navbar-doble__action-label">Mi Carrito</span>
             </a>
           )}
 

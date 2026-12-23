@@ -9,7 +9,7 @@ import { ApiError } from "@/api/errors";
 import { PATHS } from "@/router/paths";
 import { useCartStore } from "@/store/cart.store";
 import { formatPrice } from "@/utils/format";
-import badgeLight from "@/assets/brand/badge-light.png";
+import { PageBanner } from "@/components/PageBanner";
 import "./KitBuilderPage.css";
 
 function categoryId(product: Product) {
@@ -128,19 +128,12 @@ export function KitBuilderPage() {
 	return (
 		<main className="kit-page">
 			<Container className="py-4 py-md-5">
-				<header className="kit-heading mb-4 mb-lg-5">
-					<p className="kit-heading__eyebrow mb-2">DOBLE EJE <span>/</span> CONFIGURADOR</p>
-					<div className="d-flex flex-wrap justify-content-between align-items-end gap-3">
-						<div>
-							<img className="kit-heading__badge" src={badgeLight} alt="Doble Eje Tools" />
-							<h1 className="kit-heading__title mb-2">Armá tu kit.</h1>
-							<p className="kit-heading__lead mb-0">Una base. Partes compatibles. Stock confirmado.</p>
-						</div>
-						<div className="kit-heading__step" aria-label="Paso 1 de 2">
-							<span>01</span><i /><span>02</span>
-						</div>
-					</div>
-				</header>
+				<PageBanner
+					section="CONFIGURADOR"
+					title="Armá tu kit."
+					description="Una base. Partes compatibles. Stock confirmado."
+					index="02"
+				/>
 
 				<Row className="g-4 align-items-start">
 					<Col xs={12} lg={8}>
