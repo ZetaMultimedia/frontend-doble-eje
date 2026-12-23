@@ -71,6 +71,17 @@
 	color: rgba(24, 26, 29, 0.35);
 }
 
+[data-bs-theme="light"] .home-page .home-category-card--fallback,
+[data-bs-theme="light"] .home-page .home-category-card--fallback:hover,
+[data-bs-theme="light"] .home-page .home-category-card--fallback:focus-visible {
+	color: #f5f6f7;
+}
+
+[data-bs-theme="light"] .home-page .home-category-card--fallback .home-category-index,
+[data-bs-theme="light"] .home-page .home-category-card--fallback .home-category-content p {
+	color: rgba(245, 246, 247, 0.72);
+}
+
 .home-container {
 	padding-top: 1.25rem;
 	padding-bottom: 4.5rem;
