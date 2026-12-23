@@ -146,7 +146,7 @@ export function MainBar({
             </span>
           </Link>
 
-          <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
+          <Link className="navbar-doble__action navbar-doble__action--cart" to={hrefs.cart} aria-label="Mi carrito">
               <span className="navbar-doble__cart-box">
                 <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path
@@ -156,9 +156,9 @@ export function MainBar({
                 </svg>
                 {cartCount > 0 && <span className="navbar-doble__cart-count">{cartCount}</span>}
               </span>
-          </a>
+          </Link>
 
-          {isAuthenticated ? (
+          {isAuthenticated && !isAdmin ? (
             <Link className="navbar-doble__action navbar-doble__action--account" to={hrefs.account}>
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
@@ -197,7 +197,7 @@ export function MainBar({
             </Link>
           )}
 
-          {isMasterAdmin && (
+          {isMasterAdmin && !isAdmin && (
             <Link className="navbar-doble__action navbar-doble__action--users" to={hrefs.adminUsers}>
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
