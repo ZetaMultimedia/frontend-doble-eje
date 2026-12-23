@@ -29,7 +29,7 @@ function toOrderStatus(status: BackendOrder["status"]): Order["status"] {
 	return "PAID";
 }
 
-function normalizeOrder(order: BackendOrder): Order {
+export function normalizeOrder(order: BackendOrder): Order {
 	const zoneId = typeof order.delivery_zone_id === "object" ? order.delivery_zone_id?._id : order.delivery_zone_id;
 	return {
 		...order,

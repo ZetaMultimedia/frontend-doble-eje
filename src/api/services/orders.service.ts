@@ -1,5 +1,6 @@
 import { apiFetch, apiFetchBlob } from "../client";
 import { ORDERS_URL } from "../config";
+import { normalizeOrder } from "./shipping.service";
 import type {
 	ManualOrderInput,
 	NewOrderInput,
@@ -22,11 +23,13 @@ export const ordersService = {
 			method: "PATCH",
 			body: input,
 		}),
-	listMine: (signal?: AbortSignal) => apiFetch<Order[]>(`${ORDERS_URL}/me`, { signal }),
+	listMine: async (signal?: AbortSignal) =>
+		(await apiFetch(`${ORDERS_URL}/me`, { signal }) as Parameters<typeof normalizeOrder>[0][]).map(normalizeOrder),
 	// Admin / Master Admin only.
-	list: (signal?: AbortSignal) => apiFetch<Order[]>(ORDERS_URL, { signal }),
+	list: async (signal?: AbortSignal) =>
+		(await apiFetch(ORDERS_URL, { signal }) as Parameters<typeof normalizeOrder>[0][]).map(normalizeOrder),
 	getById: (id: string, signal?: AbortSignal) =>
-		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}`, { signal }),
+		apiFetch<Parameters<typeof normalizeOrder>[0]>(`${ORDERS_URL}/${encodeURIComponent(id)}`, { signal }).then(normalizeOrder),
 	// 53 - endpoint/payment-receipts (optional for both payment methods).
 	uploadReceipt: (id: string, file: File) => {
 		const form = new FormData();
