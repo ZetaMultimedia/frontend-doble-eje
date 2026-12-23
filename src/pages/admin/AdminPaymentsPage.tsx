@@ -254,7 +254,7 @@ function PaymentReviewModal({
 			</Modal.Body>
 			<Modal.Footer className="flex-wrap">
 				<Button variant="outline-secondary" onClick={onClose} disabled={review.isPending}>Cerrar</Button>
-				{status !== "IN_REVIEW" && (
+				{status !== "IN_REVIEW" && order.receipt && (
 					<Button variant="outline-info" disabled={review.isPending} onClick={() => submit("IN_REVIEW")}>
 						Pasar a revisión
 					</Button>
