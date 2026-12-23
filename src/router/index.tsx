@@ -82,7 +82,7 @@ export const router = createBrowserRouter([
 							{ path: PATHS.adminInquiries, element: <AdminInquiriesPage /> },
 							{
 								path: PATHS.adminUsers,
-								element: <ProtectedRoute roles={["MASTER_ADMIN"]} />,
+								element: <ProtectedRoute roles={ADMIN_ROLES} />,
 								children: [{ index: true, element: <AdminUsersPage /> }],
 							},
 						],

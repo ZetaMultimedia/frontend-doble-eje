@@ -6,6 +6,9 @@ import { productDetailPath } from "@/router/paths";
 import { useCartStore } from "@/store/cart.store";
 import { formatPrice, productCategoryName } from "@/utils/format";
 
+const GENERIC_PRODUCT_BACKDROP =
+	"https://res.cloudinary.com/huji9o7c/image/upload/v1797998471/Generic_Backdrop.png";
+
 interface ProductCardProps {
 	product: Product;
 }
@@ -13,7 +16,7 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
 	const addProduct = useCartStore((state) => state.addProduct);
 	const [added, setAdded] = useState(false);
-	const image = product.images[0];
+	const imageUrl = product.images[0]?.url || GENERIC_PRODUCT_BACKDROP;
 	const category = productCategoryName(product);
 
 	return (
@@ -24,22 +27,12 @@ export function ProductCard({ product }: ProductCardProps) {
 				aria-label={`Ver ${product.name}`}
 			>
 				<div className="catalog-product-card__image-wrap">
-					{image ? (
-						<img
-							src={image.url}
-							alt={product.name}
-							className="catalog-product-card__image"
-							loading="lazy"
-						/>
-					) : (
-						<div
-							className="catalog-product-card__image-empty"
-							role="img"
-							aria-label="Sin imagen disponible"
-						>
-							<span aria-hidden="true">DE</span>
-						</div>
-					)}
+					<img
+						src={imageUrl}
+						alt={product.name}
+						className="catalog-product-card__image"
+						loading="lazy"
+					/>
 					{product.stock <= 0 && (
 						<Badge bg="secondary" className="catalog-product-card__stock">
 							Sin stock

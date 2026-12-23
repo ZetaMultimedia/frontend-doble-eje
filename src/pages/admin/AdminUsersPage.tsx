@@ -4,6 +4,7 @@ import { useDeleteUser, useUpdateUser, useUsers } from "@/api/hooks/useUsers";
 import type { AdminUser, UserRole } from "@/api/types";
 import { ApiError } from "@/api/errors";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
+import { useCurrentUser } from "@/store/auth.store";
 import { ConfirmModal } from "./catalog/ConfirmModal";
 import { UserFormModal } from "./users/UserFormModal";
 
@@ -31,8 +32,10 @@ export function AdminUsersPage() {
 	const [creating, setCreating] = useState(false);
 	const [toDeactivate, setToDeactivate] = useState<AdminUser | null>(null);
 	const [toDelete, setToDelete] = useState<AdminUser | null>(null);
+	const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 	const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
+	const currentUser = useCurrentUser();
 
 	const users = useUsers({
 		page,
@@ -69,7 +72,9 @@ export function AdminUsersPage() {
 		});
 	};
 
-	const selectableUsers = users.data?.items.filter((user) => user.role !== "MASTER_ADMIN") ?? [];
+	const currentUserId = currentUser?.id;
+	const selectableUsers =
+		users.data?.items.filter((user) => user.role !== "MASTER_ADMIN" && userIdOf(user) !== currentUserId) ?? [];
 
 	const runBulkActive = async (activeValue: boolean) => {
 		try {
@@ -87,11 +92,11 @@ export function AdminUsersPage() {
 	};
 
 	const runBulkDelete = async () => {
-		if (!window.confirm(`¿Eliminar ${selectedIds.length} usuario(s)?`)) return;
 		try {
 			for (const id of selectedIds) await remove.mutateAsync(id);
 			setNotice({ message: `${selectedIds.length} usuario(s) eliminado(s).`, error: false });
 			setSelectedIds([]);
+			setConfirmBulkDelete(false);
 		} catch (error) {
 			setNotice({ message: errorMessage(error), error: true });
 		}
@@ -102,7 +107,7 @@ export function AdminUsersPage() {
 			<div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 				<div>
 					<p className="small fw-bold text-uppercase text-danger mb-2" style={{ letterSpacing: "0.14em" }}>
-						Accesos / Master Admin
+						Accesos / Usuarios
 					</p>
 					<h1 className="h2 mb-0">Usuarios</h1>
 				</div>
@@ -141,9 +146,11 @@ export function AdminUsersPage() {
 					style={{ maxWidth: 220 }}
 				>
 					<option value="">Todos los roles</option>
-					<option value="MASTER_ADMIN">Master Admin</option>
-					<option value="ADMIN">Admin</option>
-					<option value="CLIENT">Cliente</option>
+								<option value="MASTER_ADMIN">Master Admin</option>
+								<option value="ADMIN">Admin</option>
+								<option value="CLIENT">Cliente</option>
+								<option value="DRIVER">Chofer</option>
+								<option value="CONTRACTOR">Contratista</option>
 				</Form.Select>
 				<Form.Select
 					aria-label="Filtrar por estado"
@@ -166,7 +173,7 @@ export function AdminUsersPage() {
 				actions={[
 					{ label: "Activar", variant: "outline-success", onClick: () => void runBulkActive(true) },
 					{ label: "Desactivar", variant: "outline-secondary", onClick: () => void runBulkActive(false) },
-					{ label: "Eliminar", variant: "outline-danger", onClick: () => void runBulkDelete() },
+					{ label: "Eliminar", variant: "outline-danger", onClick: () => setConfirmBulkDelete(true) },
 				]}
 			/>
 
@@ -217,11 +224,14 @@ export function AdminUsersPage() {
 						<tbody>
 							{users.data.items.map((user) => {
 								const protectedMaster = user.role === "MASTER_ADMIN";
+								const isSelf = userIdOf(user) === currentUserId;
 								return (
 								<tr key={userIdOf(user)}>
 										<td>
 											{protectedMaster ? (
 												<span className="text-body-secondary small">Protegido</span>
+											) : isSelf ? (
+												<span className="text-body-secondary small">Tu cuenta</span>
 											) : (
 												<Form.Check
 													aria-label={`Seleccionar ${user.name} ${user.lastname}`}
@@ -262,7 +272,7 @@ export function AdminUsersPage() {
 													size="sm"
 													variant="outline-warning"
 													className="me-1"
-													disabled={protectedMaster || update.isPending}
+													disabled={protectedMaster || isSelf || update.isPending}
 													onClick={() => setToDeactivate(user)}
 												>
 													Desactivar
@@ -272,7 +282,7 @@ export function AdminUsersPage() {
 													size="sm"
 													variant="outline-secondary"
 													className="me-1"
-													disabled={protectedMaster || update.isPending}
+													disabled={protectedMaster || isSelf || update.isPending}
 													onClick={() => setUserActive(user, true)}
 												>
 													Activar
@@ -281,7 +291,7 @@ export function AdminUsersPage() {
 											<Button
 												size="sm"
 												variant="outline-danger"
-												disabled={protectedMaster || remove.isPending}
+												disabled={protectedMaster || isSelf || remove.isPending}
 												onClick={() => setToDelete(user)}
 											>
 												Eliminar
@@ -345,6 +355,23 @@ export function AdminUsersPage() {
 				</p>
 				<p className="small text-body-secondary mt-2 mb-0">
 					Si el backend usa baja lógica, el registro quedará inactivo.
+				</p>
+			</ConfirmModal>
+
+			<ConfirmModal
+				show={confirmBulkDelete}
+				title="Eliminar usuarios"
+				confirmLabel="Eliminar"
+				pending={remove.isPending}
+				error={remove.isError ? errorMessage(remove.error) : null}
+				onCancel={() => setConfirmBulkDelete(false)}
+				onConfirm={() => void runBulkDelete()}
+			>
+				<p className="mb-0">
+					¿Eliminar los {selectedIds.length} usuarios seleccionados?
+				</p>
+				<p className="small text-body-secondary mt-2 mb-0">
+					Las cuentas protegidas y tu propia cuenta no están incluidas.
 				</p>
 			</ConfirmModal>
 		</Container>
