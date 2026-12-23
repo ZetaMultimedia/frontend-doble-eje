@@ -36,6 +36,12 @@ function clearUserData() {
 	queryClient.clear();
 }
 
+function replaceAuthenticatedUser(current: AuthUser | null, next: AuthUser) {
+	if (current && current.id !== next.id) useCartStore.getState().clear();
+	clearUserData();
+	return { user: next, status: "authenticated" as const };
+}
+
 // The session lives in an HttpOnly cookie set by the backend, so the frontend
 // never reads or stores the token: it only asks /auth/me who the user is.
 // The user is kept in memory only (nothing in localStorage).
@@ -59,8 +65,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 	// 429 too many attempts. The store is left as it was on error.
 	login: async (input) => {
 		const user = await authService.login(input);
-		clearUserData();
-		set({ user, status: "authenticated" });
+		set((state) => replaceAuthenticatedUser(state.user, user));
 		return user;
 	},
 
@@ -68,8 +73,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 	// started (cookie), so the user is logged in right away. Throws ApiError.
 	register: async (input) => {
 		const user = await authService.register(input);
-		clearUserData();
-		set({ user, status: "authenticated" });
+		set((state) => replaceAuthenticatedUser(state.user, user));
 		return user;
 	},
 
@@ -87,7 +91,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 		}
 	},
 
-	setUser: (user) => set({ user, status: "authenticated" }),
+	setUser: (user) => set((state) => replaceAuthenticatedUser(state.user, user)),
 
 	clearSession: () => {
 		clearUserData();
