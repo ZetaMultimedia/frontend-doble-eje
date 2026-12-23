@@ -28,6 +28,7 @@ import { AdminPaymentsPage } from "@/pages/admin/AdminPaymentsPage";
 import { KitBuilderPage } from "@/pages/KitBuilderPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { AdminFeatureAccessPage } from "@/pages/admin/AdminFeatureAccessPage";
+import { AdminKitCompatibilityPage } from "@/pages/admin/AdminKitCompatibilityPage";
 
 export const router = createBrowserRouter([
 	{
@@ -81,6 +82,7 @@ export const router = createBrowserRouter([
 							{ path: PATHS.adminPayments, element: <AdminPaymentsPage /> },
 							{ path: PATHS.adminPromotions, element: <AdminCouponsPage /> },
 							{ path: PATHS.adminFeatureAccess, element: <AdminFeatureAccessPage /> },
+							{ path: PATHS.adminKitCompatibility, element: <AdminKitCompatibilityPage /> },
 							{ path: PATHS.adminInquiries, element: <AdminInquiriesPage /> },
 							{
 								path: PATHS.adminUsers,

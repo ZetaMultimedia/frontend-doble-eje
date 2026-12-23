@@ -10,6 +10,8 @@ import { productCategoryId, productCategoryName } from "@/utils/format";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { adminDrafts } from "@/utils/adminDrafts";
 import { useAuthStore } from "@/store/auth.store";
+import { PATHS } from "@/router/paths";
+import { Link } from "react-router-dom";
 
 const MAX_IMAGES = 10;
 
@@ -45,6 +47,7 @@ const productSchema = z.object({
 	),
 	currency: z.enum(["ARS", "USD"]),
 	category_id: z.string().min(1, "Elegí una categoría"),
+	subcategory_id: z.string().nullable(),
 	active: z.boolean(),
 	images: z
 		.array(z.object({ url: z.string(), public_id: z.string() }))
@@ -62,6 +65,7 @@ const FORM_FIELDS: FormField[] = [
 	"stock",
 	"currency",
 	"category_id",
+	"subcategory_id",
 	"active",
 	"images",
 ];
@@ -90,6 +94,7 @@ function defaultValues(product: Product | undefined, adminId: string): ProductFo
 			stock: "",
 			currency: "ARS",
 			category_id: "",
+			subcategory_id: null,
 			active: true,
 			images: [],
 		};
@@ -101,6 +106,9 @@ function defaultValues(product: Product | undefined, adminId: string): ProductFo
 		stock: String(product.stock),
 		currency: product.currency,
 		category_id: productCategoryId(product),
+		subcategory_id: typeof product.subcategory_id === "object" && product.subcategory_id
+			? product.subcategory_id._id
+			: product.subcategory_id ?? null,
 		active: product.active,
 		images: product.images.map(({ url, public_id }) => ({ url, public_id })),
 	};
@@ -158,6 +166,10 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 	);
 	const currentCategoryMissing =
 		currentCategoryId && !categoryOptions.some((category) => category._id === currentCategoryId);
+	const selectedCategoryId = watchedValues.category_id ?? currentCategoryId;
+	const subcategoryOptions = categories.filter(
+		(category) => category.isActive && category.parent_id === selectedCategoryId,
+	);
 
 	const addImage = () => {
 		const url = newImageUrl.trim();
@@ -350,6 +362,24 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 								{...field("active")}
 							/>
 						</Col>
+						<Col xs={12}>
+							<Form.Group controlId="product-subcategory">
+								<Form.Label>Subcategoría</Form.Label>
+								<Form.Select {...field("subcategory_id")} value={watchedValues.subcategory_id ?? ""}>
+									<option value="">Sin subcategoría</option>
+									{subcategoryOptions.map((category) => (
+										<option key={category._id} value={category._id}>{category.name}</option>
+									))}
+								</Form.Select>
+								<Form.Text className="text-body-secondary">
+									Las compatibilidades de kits se configuran por subcategorías.
+									{" "}
+									<Link to={PATHS.adminKitCompatibility} target="_blank" rel="noreferrer">
+										Administrar compatibilidades
+									</Link>
+								</Form.Text>
+							</Form.Group>
+						</Col>
 
 						<Col xs={12}>
 							<fieldset>
@@ -375,7 +405,9 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 													size="sm"
 													className="position-absolute top-0 end-0 m-1 py-0 px-1 lh-1"
 													aria-label={`Quitar imagen ${index + 1}`}
-													onClick={() => images.remove(index)}
+													onClick={() => {
+														if (window.confirm(`¿Quitar la imagen ${index + 1}?`)) images.remove(index);
+													}}
 												>
 													×
 												</Button>

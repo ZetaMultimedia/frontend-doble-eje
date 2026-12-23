@@ -18,6 +18,12 @@ function subcategoryId(product: Product) {
 		: product.subcategory_id;
 }
 
+function productCategoryId(product: Product) {
+	return typeof product.category_id === "object" && product.category_id
+		? product.category_id._id
+		: product.category_id;
+}
+
 function parentId(category: { parent_id?: string | null }) {
 	return category.parent_id ?? null;
 }
@@ -42,17 +48,25 @@ export function KitBuilderPage() {
 		const subcategories = (categories.data ?? []).filter(
 			(category) => category.isActive && parentId(category),
 		);
+		if (initial && !subcategoryId(initial)) {
+			const parent = categories.data?.find((category) =>
+				category._id === productCategoryId(initial) && category.isActive,
+			);
+			return parent ? [parent] : [];
+		}
 		const ids = compatibility.data?.subcategoryIds ?? [];
 		return subcategories.filter((category) => ids.includes(category._id));
-	}, [categories.data, compatibility.data?.subcategoryIds]);
+	}, [categories.data, compatibility.data?.subcategoryIds, initial]);
 
 	const compatibleProducts = useMemo(
 		() =>
 			activeProducts.filter((product) => {
 				const id = subcategoryId(product);
-				return Boolean(id && compatibleSubcategories.some((category) => category._id === id));
+				if (id) return compatibleSubcategories.some((category) => category._id === id);
+				return !subcategoryId(initial ?? product) &&
+					compatibleSubcategories.some((category) => category._id === productCategoryId(product));
 			}),
-		[activeProducts, compatibleSubcategories],
+		[activeProducts, compatibleSubcategories, initial],
 	);
 
 	const selectedComponents = compatibleProducts
@@ -197,7 +211,11 @@ export function KitBuilderPage() {
 							)}
 
 							{initial && compatibleSubcategories.map((subcategory) => {
-								const items = compatibleProducts.filter((product) => subcategoryId(product) === subcategory._id);
+								const items = compatibleProducts.filter((product) =>
+									subcategoryId(product)
+										? subcategoryId(product) === subcategory._id
+										: productCategoryId(product) === subcategory._id,
+								);
 								return (
 									<div className="kit-subcategory" key={subcategory._id}>
 										<div className="kit-subcategory__title">
