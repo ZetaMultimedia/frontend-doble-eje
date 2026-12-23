@@ -84,7 +84,11 @@ export function removeStorage(area: StorageArea, key: string) {
 
 export function migrateStorageKey(area: StorageArea, legacyKey: string, currentKey: string) {
 	const storage = getStorage(area);
-	if (!storage || storage.getItem(currentKey) !== null) return;
+	if (!storage) return;
+	if (storage.getItem(currentKey) !== null) {
+		removeStorage(area, legacyKey);
+		return;
+	}
 	try {
 		const legacy = storage.getItem(legacyKey);
 		if (legacy === null) return;
