@@ -712,7 +712,7 @@
 	width: min(28%, 11rem);
 	margin-inline: auto;
 	mix-blend-mode: screen;
-	object-fit: contain;
+	object-fit: cover;
 }
 
 .home-kit-copy {

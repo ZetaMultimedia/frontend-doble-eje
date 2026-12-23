@@ -18,8 +18,10 @@ export function ZoneFormModal({ zone, onClose, onSaved }: Props) {
 	const pending = create.isPending || update.isPending;
 	const [name, setName] = useState(zone?.name ?? "");
 	const [description, setDescription] = useState(zone?.description ?? "");
-	const [neighborhoods, setNeighborhoods] = useState(zone?.neighborhoods.join(", ") ?? "");
-	const [postalCodes, setPostalCodes] = useState(zone?.postalCodes.join(", ") ?? "");
+	const [area, setArea] = useState(
+		zone ? JSON.stringify(zone.area.coordinates) : "[[[-58.4,-34.6],[-58.3,-34.6],[-58.3,-34.7],[-58.4,-34.7],[-58.4,-34.6]]]",
+	);
+	const [color, setColor] = useState(zone?.color ?? "#c8101c");
 	const [deliveryDays, setDeliveryDays] = useState<number[]>(zone?.deliveryDays ?? []);
 	const [active, setActive] = useState(zone?.active ?? true);
 	const [error, setError] = useState<string | null>(null);
@@ -35,12 +37,21 @@ export function ZoneFormModal({ zone, onClose, onSaved }: Props) {
 			setError("Seleccioná al menos un día de entrega.");
 			return;
 		}
+		let coordinates: number[][][];
+		try {
+			const parsed: unknown = JSON.parse(area);
+			if (!Array.isArray(parsed) || !parsed.length) throw new Error();
+			coordinates = parsed as number[][][];
+		} catch {
+			setError("Ingresá un polígono GeoJSON válido como coordenadas.");
+			return;
+		}
 		const input: ZoneInput = {
 			name: name.trim(),
 			description: description.trim() || undefined,
-			neighborhoods: neighborhoods.split(",").map((value) => value.trim()).filter(Boolean),
-			postalCodes: postalCodes.split(",").map((value) => value.trim()).filter(Boolean),
+			area: { type: "Polygon", coordinates },
 			deliveryDays,
+			color,
 			active,
 		};
 		const options = {
@@ -92,26 +103,27 @@ export function ZoneFormModal({ zone, onClose, onSaved }: Props) {
 								/>
 							</Form.Group>
 						</Col>
-						<Col md={6}>
+						<Col md={8}>
 							<Form.Group>
-								<Form.Label>Barrios</Form.Label>
+								<Form.Label>Coordenadas del polígono</Form.Label>
 								<Form.Control
-									value={neighborhoods}
-									onChange={(event) => setNeighborhoods(event.target.value)}
-									placeholder="Centro, Alberdi, Nueva Córdoba"
+									as="textarea"
+									rows={3}
+									value={area}
+									onChange={(event) => setArea(event.target.value)}
+									placeholder="[[[-58.4,-34.6],[-58.3,-34.6],[-58.3,-34.7],[-58.4,-34.7],[-58.4,-34.6]]]"
 								/>
-								<Form.Text>Separados por comas.</Form.Text>
+								<Form.Text>GeoJSON Polygon: anillos con pares [longitud, latitud].</Form.Text>
 							</Form.Group>
 						</Col>
-						<Col md={6}>
+						<Col md={4}>
 							<Form.Group>
-								<Form.Label>Códigos postales</Form.Label>
+								<Form.Label>Color del mapa</Form.Label>
 								<Form.Control
-									value={postalCodes}
-									onChange={(event) => setPostalCodes(event.target.value)}
-									placeholder="5000, 5006"
+									type="color"
+									value={color}
+									onChange={(event) => setColor(event.target.value)}
 								/>
-								<Form.Text>Separados por comas.</Form.Text>
 							</Form.Group>
 						</Col>
 						<Col xs={12}>

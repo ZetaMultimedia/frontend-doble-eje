@@ -322,6 +322,25 @@
 	}
 }
 
+@media (max-width: 991.98px) {
+	.admin-shell {
+		overflow-x: hidden;
+	}
+
+	.admin-topbar {
+		padding: 0 24px;
+	}
+
+	.admin-topbar__user > div:last-child {
+		display: none;
+	}
+
+	.admin-topbar__breadcrumb {
+		margin-left: auto;
+		margin-right: auto;
+	}
+}
+
 @media (max-width: 575.98px) {
 	.admin-topbar {
 		min-height: 62px;

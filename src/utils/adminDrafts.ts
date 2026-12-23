@@ -21,8 +21,13 @@ function readDraft<T>(key: string, legacyKey?: string): StoredDraft<T> | null {
 		const raw = readRawStorage("local", key);
 		if (!raw) return null;
 		const draft = JSON.parse(raw) as StoredDraft<T>;
-		return draft.version === DRAFT_VERSION && draft.values ? draft : null;
+		if (draft.version !== DRAFT_VERSION || !draft.values) {
+			removeStorage("local", key);
+			return null;
+		}
+		return draft;
 	} catch {
+		removeStorage("local", key);
 		return null;
 	}
 }
@@ -79,8 +84,13 @@ export const adminDrafts = {
 					const couponId = decodeURIComponent(key.slice(prefix.length));
 					const raw = readRawStorage("local", key);
 					if (!raw) continue;
-					const draft = JSON.parse(raw) as StoredDraft<unknown>;
-					if (draft.version === DRAFT_VERSION && draft.values) drafts.push({ couponId, draft });
+					try {
+						const draft = JSON.parse(raw) as StoredDraft<unknown>;
+						if (draft.version === DRAFT_VERSION && draft.values) drafts.push({ couponId, draft });
+						else removeStorage("local", key);
+					} catch {
+						removeStorage("local", key);
+					}
 				}
 			} catch {
 				// Draft listing is best effort; the form remains usable.

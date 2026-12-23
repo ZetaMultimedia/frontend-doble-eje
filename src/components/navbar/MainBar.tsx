@@ -5,7 +5,6 @@ import logoDark from "@/assets/brand/logo-dark.svg";
 import logoLight from "@/assets/brand/logo-light.svg";
 import type { NavHrefs, Theme } from "./AppNavbar";
 import { SearchBar } from "./SearchBar";
-import { ThemeSwitch } from "./ThemeSwitch";
 
 interface MainBarProps {
   cartCount?: number;
@@ -72,28 +71,25 @@ export function MainBar({
           <img
             className="navbar-doble__logo"
             src={logoSrc}
-            alt="Isotipo DOBLE EJE TOOLS"
-          />
-          <span className="navbar-doble__brand-name">
-            <span className="navbar-doble__brand-title">DOBLE EJE</span>
-            <span className="navbar-doble__brand-subtitle">TOOLS</span>
-          </span>
-        </Link>
+             alt="Doble Eje Tools"
+           />
+         </Link>
 
-        <SearchBar open={searchOpen} onSubmit={onSearch} />
-
-        <nav className="navbar-doble__main-nav" aria-label="Navegación principal">
-          {mainNavItems.map(({ label, to }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === hrefs.home}
-              className={({ isActive }) => `navbar-doble__main-nav-link${isActive ? " active" : ""}`}
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="navbar-doble__center">
+          <SearchBar open={searchOpen} onSubmit={onSearch} />
+          <nav className="navbar-doble__main-nav" aria-label="Navegación principal">
+            {mainNavItems.map(({ label, to }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === hrefs.home}
+                className={({ isActive }) => `navbar-doble__main-nav-link${isActive ? " active" : ""}`}
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
 
         <div className="navbar-doble__actions" aria-label="Accesos de usuario">
           <button
@@ -117,13 +113,12 @@ export function MainBar({
               to={hrefs.notifications}
               aria-label={`Notificaciones${unreadNotifications ? `, ${unreadNotifications} sin leer` : ""}`}
             >
-              <span className="navbar-doble__notification-icon">
+              <span className="navbar-doble__notification-icon navbar-doble__cart-box">
                 <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 {unreadNotifications > 0 && <span className="navbar-doble__notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
               </span>
-              <span className="navbar-doble__action-label">Notificaciones</span>
             </Link>
           )}
 
@@ -147,8 +142,7 @@ export function MainBar({
             </span>
           </Link>
 
-          {!isMasterAdmin && (
-            <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
+          <Link className="navbar-doble__action navbar-doble__action--cart" to={hrefs.cart} aria-label="Mi carrito">
               <span className="navbar-doble__cart-box">
                 <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path
@@ -158,10 +152,9 @@ export function MainBar({
                 </svg>
                 {cartCount > 0 && <span className="navbar-doble__cart-count">{cartCount}</span>}
               </span>
-            </a>
-          )}
+          </Link>
 
-          {isAuthenticated ? (
+          {isAuthenticated && !isAdmin ? (
             <Link className="navbar-doble__action navbar-doble__action--account" to={hrefs.account}>
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
@@ -183,22 +176,6 @@ export function MainBar({
             </Link>
           )}
 
-          {isAuthenticated && !isMasterAdmin && (
-            <Link className="navbar-doble__action navbar-doble__action--purchases" to={hrefs.purchases}>
-              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M4 6h2l1.2 9.2A2 2 0 0 0 9.18 17H17.5a2 2 0 0 0 1.96-1.6L21 9H7.1M9.5 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7.5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </svg>
-              <span className="navbar-doble__action-label">Mis compras</span>
-            </Link>
-          )}
-
           {isAdmin && (
             <Link className="navbar-doble__action navbar-doble__action--admin" to={hrefs.admin}>
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -216,7 +193,7 @@ export function MainBar({
             </Link>
           )}
 
-          {isMasterAdmin && (
+          {isMasterAdmin && !isAdmin && (
             <Link className="navbar-doble__action navbar-doble__action--users" to={hrefs.adminUsers}>
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
@@ -234,24 +211,19 @@ export function MainBar({
               className="navbar-doble__action navbar-doble__action--button navbar-doble__action--logout"
               onClick={onLogout}
             >
-              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M14 3.5h3A2.5 2.5 0 0 1 19.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3M10.5 8.5 14 12l-3.5 3.5M14 12H3.5"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </svg>
               <span className="navbar-doble__action-label">Cerrar sesión</span>
             </button>
           )}
 
           {showThemeSwitch && (
-            <div className="navbar-doble__actions-theme">
-              <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} className="navbar-doble__theme-switch--bar" />
-            </div>
+            <button
+              type="button"
+              className="navbar-doble__theme-toggle"
+              onClick={onToggleTheme}
+              aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
           )}
         </div>
       </Container>

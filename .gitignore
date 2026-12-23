@@ -33,3 +33,6 @@ coverage/
 /.smallcode/*
 /.kilo/*
 /.memory/*
+
+# Local Netlify folder
+.netlify
