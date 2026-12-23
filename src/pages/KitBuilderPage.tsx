@@ -82,7 +82,13 @@ export function KitBuilderPage() {
 			return [{ _id: categoryId, name: category?.name ?? "General" }];
 		}
 		const ids = compatibility.data?.subcategoryIds ?? [];
-		return subcategories.filter((category) => ids.includes(category._id));
+		const parents = (categories.data ?? []).filter(
+			(category) => category.isActive && !parentId(category) && ids.includes(category._id),
+		);
+		return [
+			...subcategories.filter((category) => ids.includes(category._id)),
+			...parents,
+		];
 	}, [categories.data, compatibility.data?.subcategoryIds, initial]);
 
 	const compatibleProducts = useMemo(
@@ -94,11 +100,17 @@ export function KitBuilderPage() {
 					);
 				}
 				const id = subcategoryId(product);
-				if (id) return compatibleSubcategories.some((category) => category._id === id);
+				if (id) {
+					const productSubcategory = categories.data?.find((category) => category._id === id);
+					const productParent = productSubcategory ? parentId(productSubcategory) : null;
+					return compatibleSubcategories.some((category) =>
+						category._id === id || (productParent && category._id === productParent),
+					);
+				}
 				return !subcategoryId(initial ?? product) &&
 					compatibleSubcategories.some((category) => category._id === productCategoryId(product));
 			}),
-		[activeProducts, compatibleSubcategories, generalCategoryIds, initial, initialIsGeneral],
+		[activeProducts, categories.data, compatibleSubcategories, generalCategoryIds, initial, initialIsGeneral],
 	);
 
 	const selectedComponents = compatibleProducts
@@ -245,7 +257,8 @@ export function KitBuilderPage() {
 							{initial && compatibleSubcategories.map((subcategory) => {
 								const items = compatibleProducts.filter((product) =>
 									subcategoryId(product)
-										? subcategoryId(product) === subcategory._id
+										? subcategoryId(product) === subcategory._id ||
+											parentId(categories.data?.find((category) => category._id === subcategoryId(product)) ?? {}) === subcategory._id
 										: productCategoryId(product) === subcategory._id,
 								);
 								return (
