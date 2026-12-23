@@ -12,10 +12,10 @@ import { formatPrice } from "@/utils/format";
 import { PageBanner } from "@/components/PageBanner";
 import "./KitBuilderPage.css";
 
-function categoryId(product: Product) {
-	return typeof product.category_id === "object" && product.category_id
-		? product.category_id._id
-		: product.category_id;
+function subcategoryId(product: Product) {
+	return typeof product.subcategory_id === "object" && product.subcategory_id
+		? product.subcategory_id._id
+		: product.subcategory_id;
 }
 
 function parentId(category: { parent_id?: string | null }) {
@@ -49,7 +49,7 @@ export function KitBuilderPage() {
 	const compatibleProducts = useMemo(
 		() =>
 			activeProducts.filter((product) => {
-				const id = categoryId(product);
+				const id = subcategoryId(product);
 				return Boolean(id && compatibleSubcategories.some((category) => category._id === id));
 			}),
 		[activeProducts, compatibleSubcategories],
@@ -97,6 +97,7 @@ export function KitBuilderPage() {
 			const result = await validateKit.mutateAsync({
 				productId: initial._id,
 				product_id: initial._id,
+				kit_id: compatibility.data?.kitId,
 				quantity: 1,
 				components: allComponents.map((part) => ({
 					product_id: part.productId,
@@ -196,7 +197,7 @@ export function KitBuilderPage() {
 							)}
 
 							{initial && compatibleSubcategories.map((subcategory) => {
-								const items = compatibleProducts.filter((product) => categoryId(product) === subcategory._id);
+								const items = compatibleProducts.filter((product) => subcategoryId(product) === subcategory._id);
 								return (
 									<div className="kit-subcategory" key={subcategory._id}>
 										<div className="kit-subcategory__title">

@@ -8,6 +8,7 @@ export interface KitComponentInput {
 export interface KitValidationInput {
 	components: KitComponentInput[];
 	quantity?: number;
+	kit_id?: string;
 	productId?: string;
 	product_id?: string;
 }
@@ -54,17 +55,23 @@ export function normalizeCompatibility(value: unknown) {
 		.filter((id): id is string => Boolean(id));
 
 	let ruleRevision: string | undefined;
+	let kitId: string | undefined;
 	if (value && typeof value === "object") {
 		const record = value as Record<string, unknown>;
 		if (typeof record.ruleRevision === "string") ruleRevision = record.ruleRevision;
 		if (typeof record.rule_revision === "string") ruleRevision = record.rule_revision;
+		const kits = Array.isArray(record.kits) ? record.kits : [];
+		const firstKit = kits[0];
+		if (firstKit && typeof firstKit === "object" && typeof (firstKit as Record<string, unknown>)._id === "string") {
+			kitId = (firstKit as Record<string, string>)._id;
+		}
 	}
-	return { subcategoryIds: [...new Set(subcategoryIds)], ruleRevision };
+	return { subcategoryIds: [...new Set(subcategoryIds)], ruleRevision, kitId };
 }
 
 export const kitsService = {
 	compatibility: (productId: string, signal?: AbortSignal) =>
-		apiFetch<unknown>(`/compatibility/${encodeURIComponent(productId)}`, { signal }),
+		apiFetch<unknown>(`/products/${encodeURIComponent(productId)}/compatible`, { signal }),
 	validate: (input: KitValidationInput) =>
-		apiFetch<KitValidationResult>("/kit-validation", { method: "POST", body: input }),
+		apiFetch<KitValidationResult>("/kits/validate", { method: "POST", body: input }),
 };
