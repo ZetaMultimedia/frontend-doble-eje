@@ -25,6 +25,7 @@ const navigation: AdminNavItem[] = [
 	{ label: "Consultas", to: PATHS.adminInquiries, icon: "✉" },
 	{ label: "Usuarios", to: PATHS.adminUsers, icon: "◎", masterOnly: true },
 	{ label: "Accesos y funciones", to: PATHS.adminFeatureAccess, icon: "⚙", masterOnly: true },
+	{ label: "Compatibilidades", to: PATHS.adminKitCompatibility, icon: "⌘" },
 ];
 
 function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {

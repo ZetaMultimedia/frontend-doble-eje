@@ -1,4 +1,28 @@
 import { apiFetch } from "../client";
+import type { Category } from "../types";
+
+export interface KitCompatibilityRule {
+	requiredSubcategoryIds: (string | Pick<Category, "_id" | "name">)[];
+	allowedSubcategoryIds: (string | Pick<Category, "_id" | "name">)[];
+	combinations: { subcategoryIds: (string | Pick<Category, "_id" | "name">)[]; quantity?: number }[];
+}
+
+export interface AdminKit {
+	_id: string;
+	name: string;
+	active: boolean;
+	compatibility: KitCompatibilityRule;
+}
+
+export interface KitInput {
+	name: string;
+	compatibility: {
+		requiredSubcategoryIds: string[];
+		allowedSubcategoryIds: string[];
+		combinations?: { subcategoryIds: string[]; quantity?: number }[];
+	};
+	active?: boolean;
+}
 
 export interface KitComponentInput {
 	product_id: string;
@@ -70,6 +94,12 @@ export function normalizeCompatibility(value: unknown) {
 }
 
 export const kitsService = {
+	adminList: (signal?: AbortSignal) =>
+		apiFetch<AdminKit[]>("/kits?includeInactive=true", { signal }),
+	adminCreate: (input: KitInput) =>
+		apiFetch<AdminKit>("/kits", { method: "POST", body: input }),
+	adminUpdate: (id: string, input: Partial<KitInput>) =>
+		apiFetch<AdminKit>(`/kits/${encodeURIComponent(id)}`, { method: "PATCH", body: input }),
 	compatibility: (productId: string, signal?: AbortSignal) =>
 		apiFetch<unknown>(`/products/${encodeURIComponent(productId)}/compatible`, { signal }),
 	validate: (input: KitValidationInput) =>
