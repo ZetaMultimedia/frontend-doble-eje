@@ -167,7 +167,13 @@ export function KitBuilderPage() {
 				})),
 			});
 			if (result.valid === false || result.invalid === true) {
-				setValidationMessage(result.message ?? result.reason ?? "El kit no cumple las reglas actuales.");
+				const details = Array.isArray(result.errors)
+					? result.errors
+						.map((error) => typeof error === "string" ? error : String((error as { message?: unknown }).message ?? ""))
+						.filter(Boolean)
+						.join(" ")
+					: "";
+				setValidationMessage(result.message ?? result.reason ?? (details || "El kit no cumple las reglas actuales."));
 				return;
 			}
 			const id = addKit(
@@ -183,7 +189,14 @@ export function KitBuilderPage() {
 		} catch (error) {
 			setValidationMessage(
 				error instanceof ApiError && !error.isNetworkError
-					? error.fieldErrors.kit ?? error.fieldErrors.components ?? error.message
+					? error.fieldErrors.kit ??
+						error.fieldErrors.components ??
+						(Array.isArray((error.data as { errors?: unknown[] } | undefined)?.errors)
+							? (error.data as { errors: { message?: unknown }[] }).errors
+								.map((item) => String(item.message ?? ""))
+								.filter(Boolean)
+								.join(" ")
+							: error.message)
 					: "No pudimos validar el kit con el servidor. Probá nuevamente.",
 			);
 		}
