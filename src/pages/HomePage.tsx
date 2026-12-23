@@ -79,6 +79,9 @@ export function HomePage() {
 	const categoriesQuery = useCategories();
 	const products = productsQuery.data?.items ?? [];
 	const categories = categoriesQuery.data?.slice(0, 4) ?? [];
+	const heroProduct = products.find((product) => product.featured && product.images[0]) ?? products.find((product) => product.images[0]);
+	const configuredHeroBackground = import.meta.env.VITE_HOME_HERO_BACKGROUND_URL?.trim();
+	const heroBackground = configuredHeroBackground || (!heroProduct ? heroImage : undefined);
 
 	return (
 		<div className="home-page" data-bs-theme="dark">
@@ -115,13 +118,26 @@ export function HomePage() {
 					</div>
 
 					<div className="home-hero-visual">
-						<div className="home-hero-image-frame">
-							<img
-								src={heroImage}
-								alt="Herramientas de precisión listas para el trabajo en taller"
-								fetchPriority="high"
-								decoding="async"
-							/>
+						<div
+							className={`home-hero-image-frame${heroBackground ? " home-hero-image-frame--background" : ""}`}
+							style={heroBackground ? { backgroundImage: `url("${heroBackground}")` } : undefined}
+						>
+							{heroProduct ? (
+								<img
+									src={heroProduct.images[0]!.url}
+									alt={heroProduct.name}
+									className="home-hero-foreground"
+									fetchPriority="high"
+									decoding="async"
+								/>
+							) : !configuredHeroBackground ? (
+								<img
+									src={heroImage}
+									alt="Herramientas de precisión listas para el trabajo en taller"
+									fetchPriority="high"
+									decoding="async"
+								/>
+							) : null}
 							<div className="home-image-stamp">
 								<span>DE / 01</span>
 								<span>INDUSTRIAL GRADE</span>
