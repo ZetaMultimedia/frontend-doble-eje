@@ -8,10 +8,17 @@ export interface AuthUser {
 	name: string;
 	lastname: string;
 	email: string;
+	username?: string;
 	role: UserRole;
 	active: boolean;
 	featured: boolean;
 	hidden: boolean;
+}
+
+export interface DeliveryLocation {
+	address?: string;
+	reference?: string;
+	location: { type: "Point"; coordinates: [number, number] };
 }
 
 export interface AdminUser extends AuthUser {
@@ -105,7 +112,7 @@ export interface Category {
 	name: string;
 	description: string;
 	isActive: boolean;
-	parent_id?: string | null;
+	parent_id?: string | { _id: string } | null;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -175,6 +182,7 @@ export interface CategoryInput {
 	name: string;
 	description?: string;
 	isActive?: boolean;
+	parent_id?: string | null;
 }
 
 export type OrderStatus = "PENDING" | "PAID" | "CANCELLED";
@@ -337,6 +345,7 @@ export interface Inquiry {
 	type: InquiryType;
 	preferredDate?: string;
 	preferredTime?: string;
+	availabilityWindows?: AvailabilityWindow[];
 	scheduledVisitAt?: string;
 	message: string;
 	status: InquiryStatus;
@@ -344,6 +353,12 @@ export interface Inquiry {
 	attachments?: InquiryAttachment[];
 	createdAt: string;
 	updatedAt: string;
+}
+
+export interface AvailabilityWindow {
+	date: string;
+	timeFrom: string;
+	timeTo: string;
 }
 
 export interface InquiryAttachment {
@@ -374,6 +389,7 @@ export interface CreateInquiryInput {
 	type: InquiryType;
 	preferredDate?: string;
 	preferredTime?: string;
+	availabilityWindows?: AvailabilityWindow[];
 	message: string;
 	website?: string;
 	attachments?: File[];

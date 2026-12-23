@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Container, Form, Pagination, Placeholder, Table } from "react-bootstrap";
+import { Alert, Badge, Button, Container, Form, Modal, Pagination, Placeholder, Table } from "react-bootstrap";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "@/api/errors";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
 import { useCoupons, useDeleteCoupon, useUpdateCoupon } from "@/api/hooks/useCoupons";
+import { useProduct } from "@/api/hooks/useProducts";
 import { useCurrentUser } from "@/store/auth.store";
 import { adminDrafts } from "@/utils/adminDrafts";
 import type { Coupon } from "@/api/services/coupons.service";
@@ -41,11 +42,30 @@ export function AdminCouponsPage() {
 	const [impactOf, setImpactOf] = useState<Coupon | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
+	const targetProductId = searchParams.get("aplicar") === "producto" ? searchParams.get("producto") : null;
 
 	const coupons = useCoupons({ page, limit: PAGE_SIZE });
+	const allCoupons = useCoupons({ page: 1, limit: 100 });
+	const targetProduct = useProduct(targetProductId ?? undefined);
 	const update = useUpdateCoupon();
 	const remove = useDeleteCoupon();
 	const data = coupons.data;
+	const applicableCoupons = useMemo(() => {
+		const product = targetProduct.data;
+		if (!product) return [];
+		const categoryId = typeof product.category_id === "object" && product.category_id
+			? product.category_id._id
+			: product.category_id;
+		const subcategoryId = typeof product.subcategory_id === "object" && product.subcategory_id
+			? product.subcategory_id._id
+			: product.subcategory_id;
+		return (allCoupons.data?.items ?? []).filter((coupon) =>
+			(coupon.productIds.length === 0 && coupon.categoryIds.length === 0 && coupon.subcategoryIds.length === 0) ||
+			coupon.productIds.includes(product._id) ||
+			(Boolean(categoryId) && coupon.categoryIds.includes(categoryId as string)) ||
+			(Boolean(subcategoryId) && coupon.subcategoryIds.includes(subcategoryId as string)),
+		);
+	}, [allCoupons.data?.items, targetProduct.data]);
 
 	const drafts = useMemo(
 		() => {
@@ -74,6 +94,13 @@ export function AdminCouponsPage() {
 		setEditing(null);
 		refreshDrafts();
 		if (searchParams.has("nuevo")) setSearchParams({}, { replace: true });
+	};
+
+	const closeApplicable = () => {
+		const next = new URLSearchParams(searchParams);
+		next.delete("aplicar");
+		next.delete("producto");
+		setSearchParams(next, { replace: true });
 	};
 
 	const setActive = (coupon: Coupon, active: boolean, done: () => void = () => {}) =>
@@ -339,6 +366,48 @@ export function AdminCouponsPage() {
 					}}
 				/>
 			)}
+
+			<Modal show={Boolean(targetProductId)} onHide={closeApplicable} centered size="lg">
+				<Modal.Header closeButton>
+					<Modal.Title>Cupones aplicables</Modal.Title>
+				</Modal.Header>
+				<Modal.Body>
+					{targetProduct.isPending || allCoupons.isPending ? (
+						<Placeholder as="div" animation="glow"><Placeholder xs={12} className="py-4" /></Placeholder>
+					) : targetProduct.isError || allCoupons.isError ? (
+						<Alert variant="danger">No pudimos cargar los cupones aplicables.</Alert>
+					) : applicableCoupons.length === 0 ? (
+						<Alert variant="light">No hay cupones configurados para este producto.</Alert>
+					) : (
+						<div className="d-grid gap-2">
+							{applicableCoupons.map((coupon) => (
+								<div key={coupon._id} className="border rounded p-3 d-flex flex-wrap align-items-center gap-2">
+									<div className="me-auto">
+										<strong>{coupon.name}</strong>
+										<div className="small text-body-secondary">
+											{coupon.discountType === "percentage" ? `${coupon.value}%` : `${coupon.value}`} · {coupon.active ? "Activo" : "Inactivo"}
+										</div>
+									</div>
+									<Button
+										size="sm"
+										variant="outline-primary"
+										onClick={() => {
+											setEditing(coupon);
+											setCreating(false);
+											closeApplicable();
+										}}
+									>
+										Editar cupón
+									</Button>
+								</div>
+							))}
+						</div>
+					)}
+				</Modal.Body>
+				<Modal.Footer>
+					<Button variant="outline-secondary" onClick={closeApplicable}>Cerrar</Button>
+				</Modal.Footer>
+			</Modal>
 
 			<CouponImpactModal coupon={impactOf} onClose={() => setImpactOf(null)} />
 

@@ -497,13 +497,16 @@ export function ProductsTab({
 										</td>
 										<td className="admin-products-state">
 											<div className="admin-products-state__badges">
-												{product.active ? (
-													<Badge bg="success" title="Activo"><AdminActionIcon kind="visibility" /><span className="visually-hidden">Activo</span></Badge>
-												) : (
-													<Badge bg="secondary" title="Inactivo"><AdminActionIcon kind="visibility" /><span className="visually-hidden">Inactivo</span></Badge>
-												)}
+												<Badge
+													bg={!product.active ? "secondary" : product.hidden ? "dark" : "success"}
+													title={!product.active ? "Inactivo" : product.hidden ? "Oculto" : "Visible"}
+												>
+													<AdminActionIcon kind="visibility" />
+													<span className="visually-hidden">
+														{!product.active ? "Inactivo" : product.hidden ? "Oculto" : "Visible"}
+													</span>
+												</Badge>
 												{product.featured && <Badge bg="warning" text="dark" title="Destacado"><AdminActionIcon kind="feature" /><span className="visually-hidden">Destacado</span></Badge>}
-												{product.hidden && <Badge bg="dark" title="Oculto"><AdminActionIcon kind="visibility" /><span className="visually-hidden">Oculto</span></Badge>}
 											</div>
 										</td>
 										<td className="text-end text-nowrap">

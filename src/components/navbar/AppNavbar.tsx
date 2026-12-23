@@ -17,7 +17,7 @@ const NAV_HREFS = {
   about: PATHS.about,
   contact: PATHS.contact,
   customerService: PATHS.contact,
-  account: PATHS.purchases,
+  account: PATHS.account,
   login: PATHS.login,
   purchases: PATHS.purchases,
   notifications: PATHS.notifications,

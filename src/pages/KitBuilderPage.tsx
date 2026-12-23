@@ -24,8 +24,22 @@ function productCategoryId(product: Product) {
 		: product.category_id;
 }
 
-function parentId(category: { parent_id?: string | null }) {
-	return category.parent_id ?? null;
+function productCategoryName(product: Product) {
+	return typeof product.category_id === "object" && product.category_id
+		? product.category_id.name
+		: undefined;
+}
+
+function isGeneralProduct(product: Product, generalCategoryIds: Set<string>) {
+	const categoryId = productCategoryId(product);
+	return Boolean(categoryId && generalCategoryIds.has(categoryId)) ||
+		productCategoryName(product)?.trim().toLowerCase() === "general";
+}
+
+function parentId(category: { parent_id?: string | { _id: string } | null }) {
+	return typeof category.parent_id === "object" && category.parent_id
+		? category.parent_id._id
+		: category.parent_id ?? null;
 }
 
 export function KitBuilderPage() {
@@ -39,6 +53,17 @@ export function KitBuilderPage() {
 	);
 	const [initialId, setInitialId] = useState("");
 	const initial = activeProducts.find((product) => product._id === initialId);
+	const generalCategoryIds = useMemo(
+		() => new Set((categories.data ?? [])
+			.filter((category) => category.isActive && category.name.trim().toLowerCase() === "general")
+			.map((category) => category._id)),
+		[categories.data],
+	);
+	const initialCategoryId = initial ? productCategoryId(initial) : null;
+	const initialIsGeneral =
+		Boolean(initial && !subcategoryId(initial)) &&
+		Boolean(initialCategoryId && generalCategoryIds.has(initialCategoryId) ||
+			(initial && isGeneralProduct(initial, generalCategoryIds)));
 	const compatibility = useKitCompatibility(initialId || undefined);
 	const validateKit = useValidateKit();
 	const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -49,10 +74,12 @@ export function KitBuilderPage() {
 			(category) => category.isActive && parentId(category),
 		);
 		if (initial && !subcategoryId(initial)) {
-			const parent = categories.data?.find((category) =>
-				category._id === productCategoryId(initial) && category.isActive,
-			);
-			return parent ? [parent] : [];
+			const categoryId = productCategoryId(initial);
+			if (!categoryId) return [];
+			const parent = categories.data?.find((category) => category._id === categoryId && category.isActive);
+			if (parent) return [parent];
+			const category = typeof initial.category_id === "object" ? initial.category_id : null;
+			return [{ _id: categoryId, name: category?.name ?? "General" }];
 		}
 		const ids = compatibility.data?.subcategoryIds ?? [];
 		return subcategories.filter((category) => ids.includes(category._id));
@@ -61,12 +88,17 @@ export function KitBuilderPage() {
 	const compatibleProducts = useMemo(
 		() =>
 			activeProducts.filter((product) => {
+				if (initial && initialIsGeneral) {
+					return product._id !== initial._id && (
+						isGeneralProduct(product, generalCategoryIds)
+					);
+				}
 				const id = subcategoryId(product);
 				if (id) return compatibleSubcategories.some((category) => category._id === id);
 				return !subcategoryId(initial ?? product) &&
 					compatibleSubcategories.some((category) => category._id === productCategoryId(product));
 			}),
-		[activeProducts, compatibleSubcategories, initial],
+		[activeProducts, compatibleSubcategories, generalCategoryIds, initial, initialIsGeneral],
 	);
 
 	const selectedComponents = compatibleProducts

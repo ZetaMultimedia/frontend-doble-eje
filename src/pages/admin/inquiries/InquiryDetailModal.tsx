@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Button, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
 import { useInquiry, useUpdateInquiry } from "@/api/hooks/useInquiries";
 import { inquiriesService } from "@/api/services/inquiries.service";
-import type { InquiryAttachment, InquiryStatus } from "@/api/types";
+import type { AvailabilityWindow, InquiryAttachment, InquiryStatus } from "@/api/types";
 import { INQUIRY_STATUS, INQUIRY_TYPE, dateOnly, dateTime } from "./inquiryUtils";
 import { InquiryStatusBadge } from "./InquiryStatusBadge";
 
@@ -41,6 +41,7 @@ function InquiryEditor({
 		type: "GENERAL" | "VISIT";
 		preferredDate?: string;
 		preferredTime?: string;
+		availabilityWindows?: AvailabilityWindow[];
 		scheduledVisitAt?: string;
 		message: string;
 		status: InquiryStatus;
@@ -132,6 +133,16 @@ function InquiryEditor({
 						<Field label="Fecha de creación" value={dateTime(inquiry.createdAt)} />
 						<Field label="Fecha preferida" value={dateOnly(inquiry.preferredDate)} />
 						<Field label="Horario preferido" value={inquiry.preferredTime || "Sin definir"} />
+						{inquiry.availabilityWindows && inquiry.availabilityWindows.length > 0 && (
+							<div className="mb-3">
+								<div className="small text-body-secondary">Opciones de disponibilidad</div>
+								<div className="fw-semibold">
+									{inquiry.availabilityWindows.map((window) =>
+										`${dateOnly(window.date)} · ${window.timeFrom} a ${window.timeTo}`,
+									).join(" | ")}
+								</div>
+							</div>
+						)}
 					</Col>
 					<Col xs={12}>
 						<div className="small text-body-secondary">Mensaje</div>

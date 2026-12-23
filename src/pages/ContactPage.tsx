@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from "react-bootstrap";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import { ApiError } from "@/api/errors";
 import { inquiriesService } from "@/api/services/inquiries.service";
 import { useIsAuthenticated } from "@/store/auth.store";
@@ -27,8 +27,6 @@ const CONTACT_FIELD_NAMES = [
 	"email",
 	"phone",
 	"type",
-	"preferredDate",
-	"preferredTime",
 	"message",
 ] as const;
 type ContactFieldName = (typeof CONTACT_FIELD_NAMES)[number];
@@ -59,6 +57,7 @@ export function ContactPage() {
 		register,
 		handleSubmit,
 		watch,
+		control,
 		reset,
 		setError,
 		setValue,
@@ -71,6 +70,11 @@ export function ContactPage() {
 
 	const selectedType = watch("type");
 	const isVisit = selectedType === "VISIT";
+	const { fields, append, remove } = useFieldArray({ control, name: "availabilityWindows" });
+
+	useEffect(() => {
+		if (isVisit && fields.length === 0) append({ date: "", timeFrom: "", timeTo: "" });
+	}, [append, fields.length, isVisit]);
 
 	const handleFilesChange = (files: FileList | null) => {
 		const nextFiles = Array.from(files ?? []);
@@ -114,8 +118,11 @@ export function ContactPage() {
 				email: values.email.trim(),
 				phone: values.phone?.trim() || undefined,
 				type: values.type,
-				preferredDate: values.preferredDate?.trim() || undefined,
-				preferredTime: values.preferredTime?.trim() || undefined,
+				preferredDate: values.availabilityWindows[0]?.date || undefined,
+				preferredTime: values.availabilityWindows[0]
+					? `${values.availabilityWindows[0].timeFrom} a ${values.availabilityWindows[0].timeTo}`
+					: undefined,
+				availabilityWindows: isVisit ? values.availabilityWindows : [],
 				message: values.message.trim(),
 				attachments: isAuthenticated ? selectedFiles : undefined,
 			});
@@ -299,38 +306,72 @@ export function ContactPage() {
 
 											{isVisit && (
 												<>
-													<Col xs={12} md={6}>
-														<Form.Group controlId="contact-preferred-date">
-															<Form.Label>
-																Fecha preferida <span className="text-body-secondary fw-normal">(obligatoria)</span>
-															</Form.Label>
-															<Form.Control
-																type="date"
-																min={todayIsoDate()}
-																isInvalid={Boolean(errors.preferredDate)}
-																{...register("preferredDate")}
-															/>
-															<Form.Control.Feedback type="invalid">
-																{errors.preferredDate?.message}
-															</Form.Control.Feedback>
-														</Form.Group>
-													</Col>
-
-													<Col xs={12} md={6}>
-														<Form.Group controlId="contact-preferred-time">
-															<Form.Label>
-																Horario preferido <span className="text-body-secondary fw-normal">(obligatorio)</span>
-															</Form.Label>
-															<Form.Control
-																type="text"
-																placeholder="Ej: Por la mañana"
-																isInvalid={Boolean(errors.preferredTime)}
-																{...register("preferredTime")}
-															/>
-															<Form.Control.Feedback type="invalid">
-																{errors.preferredTime?.message}
-															</Form.Control.Feedback>
-														</Form.Group>
+													<Col xs={12}>
+														<Form.Label>
+															Disponibilidad para la visita{" "}
+															<span className="text-body-secondary fw-normal">(hasta 5 opciones)</span>
+														</Form.Label>
+														<div className="d-flex flex-column gap-2">
+															{fields.map((field, index) => (
+																<div key={field.id} className="border rounded p-2">
+																	<div className="d-flex justify-content-between align-items-center mb-2">
+																		<span className="small fw-semibold">Opción {index + 1}</span>
+																		<Button type="button" size="sm" variant="outline-danger" onClick={() => remove(index)}>
+																			Quitar
+																		</Button>
+																	</div>
+																	<Row className="g-2">
+																		<Col xs={12} md={4}>
+																			<Form.Control
+																				type="date"
+																				min={todayIsoDate()}
+																				aria-label={`Fecha de opción ${index + 1}`}
+																				isInvalid={Boolean(errors.availabilityWindows?.[index]?.date)}
+																				{...register(`availabilityWindows.${index}.date`)}
+																			/>
+																			<Form.Control.Feedback type="invalid">
+																				{errors.availabilityWindows?.[index]?.date?.message}
+																			</Form.Control.Feedback>
+																		</Col>
+																		<Col xs={6} md={3}>
+																			<Form.Control
+																				type="time"
+																				aria-label={`Hora inicial de opción ${index + 1}`}
+																				isInvalid={Boolean(errors.availabilityWindows?.[index]?.timeFrom)}
+																				{...register(`availabilityWindows.${index}.timeFrom`)}
+																			/>
+																		</Col>
+																		<Col xs={6} md={3}>
+																			<Form.Control
+																				type="time"
+																				aria-label={`Hora final de opción ${index + 1}`}
+																				isInvalid={Boolean(errors.availabilityWindows?.[index]?.timeTo)}
+																				{...register(`availabilityWindows.${index}.timeTo`)}
+																			/>
+																		</Col>
+																	</Row>
+																	{(errors.availabilityWindows?.[index]?.timeFrom?.message ||
+																		errors.availabilityWindows?.[index]?.timeTo?.message) && (
+																		<div className="invalid-feedback d-block">
+																			{errors.availabilityWindows[index]?.timeFrom?.message ||
+																				errors.availabilityWindows[index]?.timeTo?.message}
+																		</div>
+																	)}
+																</div>
+															))}
+														</div>
+														{typeof errors.availabilityWindows?.message === "string" && (
+															<div className="invalid-feedback d-block">{errors.availabilityWindows.message}</div>
+														)}
+														<Button
+															type="button"
+															variant="outline-secondary"
+															className="mt-2"
+															disabled={fields.length >= 5}
+															onClick={() => append({ date: "", timeFrom: "", timeTo: "" })}
+														>
+															Agregar opción ({fields.length}/5)
+														</Button>
 													</Col>
 												</>
 											)}

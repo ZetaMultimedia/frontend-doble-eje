@@ -115,4 +115,12 @@ export const adminDrafts = {
 				`${STORAGE_KEYS.adminUserDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(userId)}`,
 			),
 	},
+	compatibility: {
+		read: <T>(adminId: string, draftId: string) =>
+			readDraft<T>(`de-admin-draft:compatibility:${encodeURIComponent(adminId)}:${encodeURIComponent(draftId)}`),
+		write: <T>(adminId: string, draftId: string, values: T) =>
+			writeDraft(`de-admin-draft:compatibility:${encodeURIComponent(adminId)}:${encodeURIComponent(draftId)}`, values),
+		clear: (adminId: string, draftId: string) =>
+			clearDraft(`de-admin-draft:compatibility:${encodeURIComponent(adminId)}:${encodeURIComponent(draftId)}`),
+	},
 };
