@@ -1,3 +1,5 @@
+export type StorageArea = "local" | "session";
+
 export const STORAGE_KEYS = {
 	theme: "de:v1:local:theme",
 	cart: "de:v1:local:cart",
@@ -7,13 +9,76 @@ export const STORAGE_KEYS = {
 	adminCatalogPreferences: "de:v1:session:admin:catalog:preferences",
 } as const;
 
-type StorageArea = "local" | "session";
+export const STORAGE_REGISTRY = {
+	theme: {
+		key: STORAGE_KEYS.theme,
+		area: "local",
+		owner: "appearance",
+		version: 1,
+		retention: "persistent",
+	},
+	cart: {
+		key: STORAGE_KEYS.cart,
+		area: "local",
+		owner: "cart",
+		version: 1,
+		retention: "persistent",
+	},
+	adminProductDraft: {
+		key: STORAGE_KEYS.adminProductDraft,
+		area: "local",
+		owner: "admin-product-form",
+		version: 1,
+		retention: "until-saved-or-discarded",
+	},
+	adminCouponDraft: {
+		key: STORAGE_KEYS.adminCouponDraftPrefix,
+		area: "local",
+		owner: "admin-coupon-form",
+		version: 1,
+		retention: "until-saved-or-discarded",
+	},
+	adminUserDraft: {
+		key: STORAGE_KEYS.adminUserDraftPrefix,
+		area: "local",
+		owner: "admin-user-form",
+		version: 1,
+		retention: "until-saved-or-discarded",
+	},
+	adminCatalogPreferences: {
+		key: STORAGE_KEYS.adminCatalogPreferences,
+		area: "session",
+		owner: "admin-catalog",
+		version: 1,
+		retention: "session",
+	},
+} as const;
 
 function getStorage(area: StorageArea) {
 	try {
 		return area === "local" ? window.localStorage : window.sessionStorage;
 	} catch {
 		return null;
+	}
+}
+
+export function readRawStorage(area: StorageArea, key: string) {
+	return getStorage(area)?.getItem(key) ?? null;
+}
+
+export function writeRawStorage(area: StorageArea, key: string, value: string) {
+	try {
+		getStorage(area)?.setItem(key, value);
+	} catch {
+		// Storage writes are best effort.
+	}
+}
+
+export function removeStorage(area: StorageArea, key: string) {
+	try {
+		getStorage(area)?.removeItem(key);
+	} catch {
+		// Storage cleanup is best effort.
 	}
 }
 
