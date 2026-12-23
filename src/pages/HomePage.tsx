@@ -2,14 +2,13 @@ import { createElement } from "react";
 import { Alert, Button, Card, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero.png";
+import genericBackdrop from "@/assets/Generic Backdrop.jpg";
+import kitCreationImage from "@/assets/Kit Creation.jpg";
 import { useCategories } from "@/api/hooks/useCategories";
 import { useProducts } from "@/api/hooks/useProducts";
 import type { Product } from "@/api/types";
 import { PATHS, productDetailPath } from "@/router/paths";
 import "../styles/HomePage.css";
-
-const GENERIC_PRODUCT_BACKDROP =
-	"https://res.cloudinary.com/huji9o7c/image/upload/v1797998471/Generic_Backdrop.png";
 
 function formatPrice(price: number, currency: Product["currency"]) {
 	return new Intl.NumberFormat("es-AR", {
@@ -81,7 +80,7 @@ export function HomePage() {
 	const categories = categoriesQuery.data?.slice(0, 4) ?? [];
 	const heroProduct = products.find((product) => product.featured && product.images[0]) ?? products.find((product) => product.images[0]);
 	const configuredHeroBackground = import.meta.env.VITE_HOME_HERO_BACKGROUND_URL?.trim();
-	const heroBackground = configuredHeroBackground || (!heroProduct ? heroImage : undefined);
+	const heroBackground = configuredHeroBackground || heroImage;
 
 	return (
 		<div className="home-page" data-bs-theme="dark">
@@ -127,13 +126,6 @@ export function HomePage() {
 									src={heroProduct.images[0]!.url}
 									alt={heroProduct.name}
 									className="home-hero-foreground"
-									fetchPriority="high"
-									decoding="async"
-								/>
-							) : !configuredHeroBackground ? (
-								<img
-									src={heroImage}
-									alt="Herramientas de precisión listas para el trabajo en taller"
 									fetchPriority="high"
 									decoding="async"
 								/>
@@ -188,7 +180,7 @@ export function HomePage() {
 						<Row xs={2} lg={4} className="g-2 g-lg-3">
 							{categories.map((category, index) => {
 								const product = categoryProduct(category._id, products);
-								const image = product?.images[0]?.url || GENERIC_PRODUCT_BACKDROP;
+								const image = product?.images[0]?.url || genericBackdrop;
 								return (
 									<Col key={category._id}>
 										<Link
@@ -240,7 +232,7 @@ export function HomePage() {
 					) : (
 						<Row xs={2} lg={4} className="g-2 g-lg-4">
 							{products.slice(0, 4).map((product, index) => {
-								const image = product.images[0]?.url || GENERIC_PRODUCT_BACKDROP;
+								const image = product.images[0]?.url || genericBackdrop;
 								return (
 									<Col key={product._id}>
 										<Card className="home-product-card h-100">
@@ -291,6 +283,7 @@ export function HomePage() {
 
 				<section className="home-kit-banner" aria-labelledby="kit-title">
 					<div className="home-kit-art" aria-hidden="true">
+						<img src={kitCreationImage} alt="" loading="lazy" decoding="async" />
 						<div className="home-kit-orbit home-kit-orbit-one" />
 						<div className="home-kit-orbit home-kit-orbit-two" />
 						<span>KIT<br />/ DE</span>
