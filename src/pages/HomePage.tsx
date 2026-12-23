@@ -3,7 +3,9 @@ import { Alert, Button, Card, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero.png";
 import genericBackdrop from "@/assets/Generic Backdrop.jpg";
+import genericBannerBackground from "@/assets/Generic Banner Background.png";
 import kitCreationImage from "@/assets/Kit Creation.jpg";
+import badgeLight from "@/assets/brand/badge-light.png";
 import { useCategories } from "@/api/hooks/useCategories";
 import { useProducts, useTopSellingProducts } from "@/api/hooks/useProducts";
 import type { Product } from "@/api/types";
@@ -217,7 +219,7 @@ export function HomePage() {
 						<Row xs={2} lg={4} className="g-2 g-lg-3">
 							{categories.map((category, index) => {
 								const product = categoryProduct(category._id, catalogProducts);
-								const image = product?.images[0]?.url || genericBackdrop;
+								const image = product?.images[0]?.url || genericBannerBackground;
 								return (
 									<Col key={category._id}>
 										<Link
@@ -269,7 +271,7 @@ export function HomePage() {
 					) : (
 						<Row xs={2} lg={4} className="g-2 g-lg-4">
 							{products.slice(0, 4).map((product, index) => {
-								const image = product.images[0]?.url || genericBackdrop;
+								const image = product.images[0]?.url || genericBannerBackground;
 								return (
 									<Col key={product._id}>
 										<Card className="home-product-card h-100">
@@ -325,11 +327,7 @@ export function HomePage() {
 						backgroundImage: `linear-gradient(90deg, rgba(16, 17, 19, 0.92), rgba(16, 17, 19, 0.8) 62%, rgba(46, 17, 20, 0.78)), url("${kitCreationImage}")`,
 					}}
 				>
-					<div className="home-kit-art" aria-hidden="true">
-						<div className="home-kit-orbit home-kit-orbit-one" />
-						<div className="home-kit-orbit home-kit-orbit-two" />
-						<span>KIT<br />/ DE</span>
-					</div>
+					<img className="home-kit-badge" src={badgeLight} alt="Doble Eje Tools" />
 					<div className="home-kit-copy">
 						<p className="home-kicker mb-2">UNA SOLUCIÓN, A TU MEDIDA</p>
 						<h2 id="kit-title">ARMÁ TU KIT.<br />HACÉ QUE RINDA.</h2>
