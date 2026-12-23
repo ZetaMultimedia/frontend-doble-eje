@@ -780,9 +780,13 @@
   .navbar-doble__action--account .navbar-doble__action-label,
   .navbar-doble__action--admin .navbar-doble__action-label,
   .navbar-doble__action--users .navbar-doble__action-label,
-  .navbar-doble__action--logout .navbar-doble__action-label,
   .navbar-doble__action--cart .navbar-doble__action-label {
     display: none;
+  }
+
+  .navbar-doble__action--logout .navbar-doble__action-label {
+    display: inline;
+    font-size: 11px;
   }
 
   .navbar-doble__cart-box {
@@ -854,9 +858,14 @@
   .navbar-doble__action--admin,
   .navbar-doble__action--users,
   .navbar-doble__action--favorites,
-  .navbar-doble__action--logout,
+  .navbar-doble__action--notifications,
   .navbar-doble__action--cart .navbar-doble__action-label {
     display: none;
+  }
+
+  .navbar-doble__action--logout .navbar-doble__action-label {
+    display: inline;
+    font-size: 11px;
   }
 
   .navbar-doble__actions-theme {
