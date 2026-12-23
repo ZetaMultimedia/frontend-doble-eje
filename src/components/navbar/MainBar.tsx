@@ -16,6 +16,7 @@ interface MainBarProps {
   onToggleMenu: () => void;
   theme: Theme;
   onToggleTheme: () => void;
+  showThemeSwitch?: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isMasterAdmin: boolean;
@@ -31,6 +32,7 @@ export function MainBar({
   onToggleMenu,
   theme,
   onToggleTheme,
+  showThemeSwitch = true,
   isAuthenticated,
   isAdmin,
   isMasterAdmin,
@@ -222,9 +224,11 @@ export function MainBar({
             </button>
           )}
 
-          <div className="navbar-doble__actions-theme">
-            <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} className="navbar-doble__theme-switch--bar" />
-          </div>
+          {showThemeSwitch && (
+            <div className="navbar-doble__actions-theme">
+              <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} className="navbar-doble__theme-switch--bar" />
+            </div>
+          )}
         </div>
       </Container>
     </div>

@@ -13,6 +13,7 @@ interface BottomBarProps {
   onNavigate: () => void;
   theme: Theme;
   onToggleTheme: () => void;
+  showThemeSwitch?: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isMasterAdmin: boolean;
@@ -26,6 +27,7 @@ export function BottomBar({
   onNavigate,
   theme,
   onToggleTheme,
+  showThemeSwitch = true,
   isAuthenticated,
   isAdmin,
   isMasterAdmin,
@@ -90,19 +92,21 @@ export function BottomBar({
           </div>
 
           <div className="navbar-doble__drawer-quick">
-            <div className="navbar-doble__drawer-row">
-              <span className="navbar-doble__drawer-row-label">
-                <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  {theme === "dark" ? (
-                    <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor" />
-                  ) : (
-                    <circle cx="12" cy="12" r="4" fill="currentColor" />
-                  )}
-                </svg>
-                Apariencia
-              </span>
-              <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} />
-            </div>
+            {showThemeSwitch && (
+              <div className="navbar-doble__drawer-row">
+                <span className="navbar-doble__drawer-row-label">
+                  <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    {theme === "dark" ? (
+                      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor" />
+                    ) : (
+                      <circle cx="12" cy="12" r="4" fill="currentColor" />
+                    )}
+                  </svg>
+                  Apariencia
+                </span>
+                <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} />
+              </div>
+            )}
             {isAuthenticated ? (
               <Link className="navbar-doble__drawer-action" to={hrefs.account} onClick={onNavigate}>
                 <svg className="navbar-doble__drawer-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
