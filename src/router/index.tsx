@@ -3,6 +3,7 @@ import { RootLayout } from "@/layouts/RootLayout";
 import { AboutPage } from "@/pages/AboutPage";
 import { CatalogPage } from "@/pages/CatalogPage";
 import { CartPage } from "@/pages/CartPage";
+import { FavoritesPage } from "@/pages/FavoritesPage";
 import { HomePage } from "@/pages/HomePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { AdminCatalogPage } from "@/pages/admin/AdminCatalogPage";
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
 			{ path: PATHS.about, element: <AboutPage /> },
 			{ path: PATHS.contact, element: <ContactPage /> },
 			{ path: PATHS.cart, element: <CartPage /> },
+			{ path: PATHS.favorites, element: <FavoritesPage /> },
 
 			// Only without a session
 			{

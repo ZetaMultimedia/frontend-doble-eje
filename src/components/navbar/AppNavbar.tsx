@@ -23,7 +23,7 @@ const NAV_HREFS = {
   notifications: PATHS.notifications,
   admin: PATHS.admin,
   adminUsers: PATHS.adminUsers,
-  favorites: "#",
+  favorites: PATHS.favorites,
   cart: PATHS.cart,
 } as const;
 

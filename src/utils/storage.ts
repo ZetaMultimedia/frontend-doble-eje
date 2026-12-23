@@ -3,6 +3,7 @@ export type StorageArea = "local" | "session";
 export const STORAGE_KEYS = {
 	theme: "de:v1:local:theme",
 	cart: "de:v1:local:cart",
+	favorites: "de:v1:local:favorites",
 	adminProductDraftPrefix: "de:v1:local:admin-draft:product:new",
 	adminCouponDraftPrefix: "de:v1:local:admin-draft:coupon",
 	adminUserDraftPrefix: "de:v1:local:admin-draft:user",
@@ -21,6 +22,13 @@ export const STORAGE_REGISTRY = {
 		key: STORAGE_KEYS.cart,
 		area: "local",
 		owner: "cart",
+		version: 1,
+		retention: "persistent",
+	},
+	favorites: {
+		key: STORAGE_KEYS.favorites,
+		area: "local",
+		owner: "favorites",
 		version: 1,
 		retention: "persistent",
 	},

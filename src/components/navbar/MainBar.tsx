@@ -127,11 +127,10 @@ export function MainBar({
             </Link>
           )}
 
-          <button
-            type="button"
-            className="navbar-doble__action navbar-doble__action--button navbar-doble__action--favorites"
-            aria-label="Favoritos (próximamente)"
-            disabled
+          <Link
+            className="navbar-doble__action navbar-doble__action--favorites"
+            to={hrefs.favorites}
+            aria-label="Favoritos"
           >
             <span className="navbar-doble__cart-box">
               <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -146,7 +145,7 @@ export function MainBar({
               />
               </svg>
             </span>
-          </button>
+          </Link>
 
           {!isMasterAdmin && (
             <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
