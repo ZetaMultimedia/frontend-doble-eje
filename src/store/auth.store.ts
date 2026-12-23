@@ -4,6 +4,7 @@ import { ApiError } from "@/api/errors";
 import { queryClient } from "@/api/queryClient";
 import { authService, type LoginInput, type RegisterInput } from "@/api/services/auth.service";
 import { useCartStore } from "@/store/cart.store";
+import { useFavoritesStore } from "@/store/favorites.store";
 import type { AuthUser, UserRole } from "@/api/types";
 
 export type { AuthUser, UserRole } from "@/api/types";
@@ -37,7 +38,10 @@ function clearUserData() {
 }
 
 function replaceAuthenticatedUser(current: AuthUser | null, next: AuthUser) {
-	if (current && current.id !== next.id) useCartStore.getState().clear();
+	if (current && current.id !== next.id) {
+		useCartStore.getState().clear();
+		useFavoritesStore.getState().clear();
+	}
 	clearUserData();
 	return { user: next, status: "authenticated" as const };
 }
@@ -88,6 +92,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 		} finally {
 			get().clearSession();
 			useCartStore.getState().clear();
+			useFavoritesStore.getState().clear();
 		}
 	},
 
