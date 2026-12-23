@@ -71,6 +71,8 @@ export function useCartDetails() {
 	});
 
 	const kitLines = lines.filter((line): line is CartKitLine => line.type === "kit");
+	let isLoading = false;
+	let failed = false;
 	const kitValidations = useQueries({
 		queries: kitLines.map((line) => ({
 			queryKey: queryKeys.kits.validation(
@@ -105,8 +107,6 @@ export function useCartDetails() {
 	});
 
 	const byId = new Map<string, Product | null>();
-	let isLoading = false;
-	let failed = false;
 	ids.forEach((id, index) => {
 		const result = results[index];
 		if (!result) return;
