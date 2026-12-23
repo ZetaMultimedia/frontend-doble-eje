@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import genericBannerBackground from "@/assets/Generic Banner Background.png";
 import "./PageBanner.css";
 
 interface PageBannerProps {
@@ -10,7 +11,12 @@ interface PageBannerProps {
 
 export function PageBanner({ section, title, description, index }: PageBannerProps) {
 	return (
-		<header className="page-banner mb-4 mb-lg-5">
+		<header
+			className="page-banner mb-4 mb-lg-5"
+			style={{
+				backgroundImage: `linear-gradient(112deg, rgba(16, 17, 19, 0.9), rgba(24, 26, 29, 0.82) 64%, rgba(79, 24, 27, 0.82)), url("${genericBannerBackground}")`,
+			}}
+		>
 			<p className="page-banner__eyebrow mb-2">
 				<span>DOBLE EJE</span>
 				<i aria-hidden="true">/</i>
