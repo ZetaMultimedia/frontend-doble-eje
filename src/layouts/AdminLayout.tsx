@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button, Offcanvas } from "react-bootstrap";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
-import { useAuthStore, useCurrentUser, useIsMasterAdmin } from "@/store/auth.store";
+import { OPERATIONAL_ROLES, useAuthStore, useCurrentUser, useIsMasterAdmin } from "@/store/auth.store";
+import type { UserRole } from "@/store/auth.store";
 import badgeLight from "@/assets/brand/badge-light.png";
 import "./AdminLayout.css";
 
@@ -12,17 +13,18 @@ type AdminNavItem = {
 	icon: string;
 	end?: boolean;
 	masterOnly?: boolean;
+	roles?: UserRole[];
 };
 
 const navigation: AdminNavItem[] = [
 	{ label: "Resumen", to: PATHS.admin, icon: "⌂", end: true },
-	{ label: "Catálogo", to: PATHS.adminCatalog, icon: "▦" },
-	{ label: "Distribuciones", to: PATHS.adminDistributions, icon: "⇄" },
-	{ label: "Métricas", to: PATHS.adminMetrics, icon: "↗" },
-	{ label: "Pedidos", to: PATHS.adminOrders, icon: "▤" },
+	{ label: "Catálogo", to: PATHS.adminCatalog, icon: "▦", roles: ["ADMIN", "MASTER_ADMIN"] },
+	{ label: "Distribuciones", to: PATHS.adminDistributions, icon: "⇄", roles: OPERATIONAL_ROLES },
+	{ label: "Métricas", to: PATHS.adminMetrics, icon: "↗", roles: ["ADMIN", "MASTER_ADMIN"] },
+	{ label: "Pedidos", to: PATHS.adminOrders, icon: "▤", roles: OPERATIONAL_ROLES },
 	{ label: "Pagos", to: PATHS.adminPayments, icon: "$" },
 	{ label: "Promociones", to: PATHS.adminPromotions, icon: "%" },
-	{ label: "Consultas", to: PATHS.adminInquiries, icon: "✉" },
+	{ label: "Consultas", to: PATHS.adminInquiries, icon: "✉", roles: OPERATIONAL_ROLES },
 	{ label: "Usuarios", to: PATHS.adminUsers, icon: "◎", masterOnly: true },
 	{ label: "Accesos y funciones", to: PATHS.adminFeatureAccess, icon: "⚙", masterOnly: true },
 	{ label: "Compatibilidades", to: PATHS.adminKitCompatibility, icon: "⌘" },
@@ -30,12 +32,14 @@ const navigation: AdminNavItem[] = [
 
 function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
 	const isMasterAdmin = useIsMasterAdmin();
+	const user = useCurrentUser();
 
 	return (
 		<nav aria-label="Navegación de administración" className="admin-nav">
 			<p className="admin-nav__label">GESTIÓN</p>
 			{navigation
 				.filter((item) => !item.masterOnly || isMasterAdmin)
+				.filter((item) => !item.roles || Boolean(user && item.roles.includes(user.role)))
 				.map((item) => (
 					<NavLink
 						key={item.to}
@@ -92,7 +96,9 @@ export function AdminLayout() {
 				<NavigationLinks />
 
 				<div className="admin-sidebar__bottom">
-					<span className="admin-sidebar__role">{isMasterAdmin ? "MASTER ADMIN" : "ADMINISTRADOR"}</span>
+					<span className="admin-sidebar__role">
+						{isMasterAdmin ? "MASTER ADMIN" : user?.role === "DRIVER" ? "CHOFER" : user?.role === "CONTRACTOR" ? "CONTRATISTA" : "ADMINISTRADOR"}
+					</span>
 					<Link to={PATHS.home} className="admin-sidebar__store-link">
 						<span aria-hidden="true">↗</span> Volver a la tienda
 					</Link>
@@ -121,7 +127,9 @@ export function AdminLayout() {
 						<div className="admin-topbar__avatar" aria-hidden="true">{initials}</div>
 						<div className="d-none d-sm-block">
 							<strong>{fullName}</strong>
-							<span className="ms-2">{isMasterAdmin ? "Master Admin" : "Admin"}</span>
+							<span className="ms-2">
+								{isMasterAdmin ? "Master Admin" : user?.role === "DRIVER" ? "Chofer" : user?.role === "CONTRACTOR" ? "Contratista" : "Admin"}
+							</span>
 						</div>
 					</div>
 				</header>
