@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useKitCompatibility, useValidateKit } from "@/api/hooks/useKits";
 import { useCategories } from "@/api/hooks/useCategories";
 import { useProducts } from "@/api/hooks/useProducts";
-import type { Product } from "@/api/types";
+import type { Category, Product } from "@/api/types";
 import { ApiError } from "@/api/errors";
 import { PATHS } from "@/router/paths";
 import { useCartStore } from "@/store/cart.store";
@@ -40,6 +40,15 @@ function parentId(category: { parent_id?: string | { _id: string } | null }) {
 	return typeof category.parent_id === "object" && category.parent_id
 		? category.parent_id._id
 		: category.parent_id ?? null;
+}
+
+function compatibilityGroupId(product: Product, categories: Category[]) {
+	const subcategory = subcategoryId(product);
+	if (subcategory) {
+		const parent = categories.find((category) => category._id === subcategory);
+		return parentId(parent ?? {}) ?? subcategory;
+	}
+	return productCategoryId(product);
 }
 
 export function KitBuilderPage() {
@@ -96,13 +105,32 @@ export function KitBuilderPage() {
 	}, [categories.data, compatibility.data?.subcategoryIds, initial]);
 
 	const compatibleProducts = useMemo(
-		() =>
-			availableProducts.filter((product) => {
+		() => {
+			const selectedGroups = new Set(
+				availableProducts
+					.filter((product) => (quantities[product._id] ?? 0) > 0)
+					.map((product) => compatibilityGroupId(product, categories.data ?? []))
+					.filter((id): id is string => Boolean(id)),
+			);
+			const selectedSubcategories = new Set(
+				availableProducts
+					.filter((product) => (quantities[product._id] ?? 0) > 0)
+					.map((product) => subcategoryId(product) ?? productCategoryId(product))
+					.filter((id): id is string => Boolean(id)),
+			);
+			return availableProducts.filter((product) => {
 				if (initial && initialIsGeneral) {
 					return product._id !== initial._id && (
 						isGeneralProduct(product, generalCategoryIds)
 					);
 				}
+				const group = compatibilityGroupId(product, categories.data ?? []);
+				const productSubcategory = subcategoryId(product) ?? productCategoryId(product);
+				const selectedDifferentProductInGroup = group &&
+					selectedGroups.has(group) &&
+					!selectedSubcategories.has(productSubcategory ?? "") &&
+					(quantities[product._id] ?? 0) === 0;
+				if (selectedDifferentProductInGroup) return false;
 				const id = subcategoryId(product);
 				if (id) {
 					const productSubcategory = categories.data?.find((category) => category._id === id);
@@ -113,8 +141,9 @@ export function KitBuilderPage() {
 				}
 				return !subcategoryId(initial ?? product) &&
 					compatibleSubcategories.some((category) => category._id === productCategoryId(product));
-			}),
-		[availableProducts, categories.data, compatibleSubcategories, generalCategoryIds, initial, initialIsGeneral],
+			});
+		},
+		[availableProducts, categories.data, compatibleSubcategories, generalCategoryIds, initial, initialIsGeneral, quantities],
 	);
 
 	const selectedComponents = compatibleProducts
@@ -171,6 +200,7 @@ export function KitBuilderPage() {
 					? result.errors
 						.map((error) => typeof error === "string" ? error : String((error as { message?: unknown }).message ?? ""))
 						.filter(Boolean)
+						.filter((message, index, messages) => messages.indexOf(message) === index)
 						.join(" ")
 					: "";
 				setValidationMessage(result.message ?? result.reason ?? (details || "El kit no cumple las reglas actuales."));
