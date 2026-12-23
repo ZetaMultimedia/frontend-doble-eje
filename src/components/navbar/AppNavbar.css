@@ -190,10 +190,19 @@
 
 .navbar-doble__logo {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: 58px;
+  height: 58px;
   object-fit: contain;
   flex: 0 0 auto;
+}
+
+.navbar-doble__center {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 2.5vw, 34px);
 }
 
 .navbar-doble__brand-name {
@@ -231,9 +240,9 @@
 .navbar-doble__search {
   display: flex;
   align-items: stretch;
-  width: min(100%, 460px);
-  flex: 0 1 460px;
-  margin: 0 auto;
+  width: min(100%, 340px);
+  flex: 0 1 340px;
+  margin: 0;
   position: relative;
 }
 
@@ -678,6 +687,26 @@
   margin-left: 2px;
 }
 
+.navbar-doble__theme-toggle {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--de-control-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--de-text);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.navbar-doble__theme-toggle:hover,
+.navbar-doble__theme-toggle:focus-visible {
+  border-color: var(--de-red);
+  color: var(--de-red);
+}
+
 .navbar-doble__drawer-row {
   display: flex;
   align-items: center;
@@ -719,6 +748,12 @@
     justify-self: center;
     min-width: 0;
     gap: 6px;
+  }
+
+  .navbar-doble__center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
   }
 
   .navbar-doble__actions {

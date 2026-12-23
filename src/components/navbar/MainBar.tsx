@@ -5,7 +5,6 @@ import logoDark from "@/assets/brand/logo-dark.svg";
 import logoLight from "@/assets/brand/logo-light.svg";
 import type { NavHrefs, Theme } from "./AppNavbar";
 import { SearchBar } from "./SearchBar";
-import { ThemeSwitch } from "./ThemeSwitch";
 
 interface MainBarProps {
   cartCount?: number;
@@ -72,28 +71,25 @@ export function MainBar({
           <img
             className="navbar-doble__logo"
             src={logoSrc}
-            alt="Isotipo DOBLE EJE TOOLS"
-          />
-          <span className="navbar-doble__brand-name">
-            <span className="navbar-doble__brand-title">DOBLE EJE</span>
-            <span className="navbar-doble__brand-subtitle">TOOLS</span>
-          </span>
-        </Link>
+             alt="Doble Eje Tools"
+           />
+         </Link>
 
-        <SearchBar open={searchOpen} onSubmit={onSearch} />
-
-        <nav className="navbar-doble__main-nav" aria-label="Navegación principal">
-          {mainNavItems.map(({ label, to }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === hrefs.home}
-              className={({ isActive }) => `navbar-doble__main-nav-link${isActive ? " active" : ""}`}
-            >
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="navbar-doble__center">
+          <SearchBar open={searchOpen} onSubmit={onSearch} />
+          <nav className="navbar-doble__main-nav" aria-label="Navegación principal">
+            {mainNavItems.map(({ label, to }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === hrefs.home}
+                className={({ isActive }) => `navbar-doble__main-nav-link${isActive ? " active" : ""}`}
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
 
         <div className="navbar-doble__actions" aria-label="Accesos de usuario">
           <button
@@ -215,24 +211,19 @@ export function MainBar({
               className="navbar-doble__action navbar-doble__action--button navbar-doble__action--logout"
               onClick={onLogout}
             >
-              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M14 3.5h3A2.5 2.5 0 0 1 19.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3M10.5 8.5 14 12l-3.5 3.5M14 12H3.5"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </svg>
               <span className="navbar-doble__action-label">Cerrar sesión</span>
             </button>
           )}
 
           {showThemeSwitch && (
-            <div className="navbar-doble__actions-theme">
-              <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} className="navbar-doble__theme-switch--bar" />
-            </div>
+            <button
+              type="button"
+              className="navbar-doble__theme-toggle"
+              onClick={onToggleTheme}
+              aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
           )}
         </div>
       </Container>
