@@ -393,6 +393,21 @@
 	color: var(--home-text);
 }
 
+.home-category-card--fallback,
+.home-category-card--fallback:hover,
+.home-category-card--fallback:focus-visible {
+	color: #f5f6f7;
+}
+
+.home-category-card--fallback .home-category-index,
+.home-category-card--fallback .home-category-content p {
+	color: rgba(245, 246, 247, 0.72);
+}
+
+.home-category-card--fallback .home-category-arrow {
+	color: #ff686e;
+}
+
 .home-category-card::after {
 	position: absolute;
 	top: 1.5rem;
