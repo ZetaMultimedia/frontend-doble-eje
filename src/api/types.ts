@@ -165,6 +165,12 @@ export interface ProductListResponse extends Paginated<Product> {
 	hiddenTotal: number;
 }
 
+export interface TopSellingProduct {
+	productId: string;
+	units: number;
+	orders: number;
+}
+
 export interface CategoryInput {
 	name: string;
 	description?: string;

@@ -1,14 +1,16 @@
-import { createElement } from "react";
+import { createElement, useMemo } from "react";
 import { Alert, Button, Card, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero.png";
 import genericBackdrop from "@/assets/Generic Backdrop.jpg";
 import kitCreationImage from "@/assets/Kit Creation.jpg";
 import { useCategories } from "@/api/hooks/useCategories";
-import { useProducts } from "@/api/hooks/useProducts";
+import { useProducts, useTopSellingProducts } from "@/api/hooks/useProducts";
 import type { Product } from "@/api/types";
 import { PATHS, productDetailPath } from "@/router/paths";
 import "../styles/HomePage.css";
+
+const EMPTY_PRODUCTS: Product[] = [];
 
 function formatPrice(price: number, currency: Product["currency"]) {
 	return new Intl.NumberFormat("es-AR", {
@@ -24,6 +26,28 @@ function categoryProduct(categoryId: string, products: Product[]) {
 			typeof product.category_id === "string" ? product.category_id : product.category_id?._id;
 		return productCategoryId === categoryId;
 	});
+}
+
+function rankHomeProducts(products: Product[], topSellingIds: string[], limit: number) {
+	const eligible = products.filter((product) => product.active && !product.hidden);
+	const featured = eligible.filter((product) => product.featured);
+	const byId = new Map(eligible.map((product) => [product._id, product]));
+	const seen = new Set(featured.map((product) => product._id));
+	const topSelling = topSellingIds
+		.map((id) => byId.get(id))
+		.filter((product): product is Product => Boolean(product && !seen.has(product._id)))
+		.filter((product) => {
+			seen.add(product._id);
+			return true;
+		});
+	const remaining = eligible.filter((product) => !seen.has(product._id));
+
+	for (let index = remaining.length - 1; index > 0; index -= 1) {
+		const swapIndex = Math.floor(Math.random() * (index + 1));
+		[remaining[index], remaining[swapIndex]] = [remaining[swapIndex]!, remaining[index]!];
+	}
+
+	return [...featured, ...topSelling, ...remaining].slice(0, limit);
 }
 
 function SectionHeading({
@@ -74,9 +98,14 @@ function ProductsLoading() {
 }
 
 export function HomePage() {
-	const productsQuery = useProducts({ page: 1, limit: 8, sort: "newest" });
+	const productsQuery = useProducts({ page: 1, limit: 50, sort: "newest" });
+	const topSellingQuery = useTopSellingProducts(20);
 	const categoriesQuery = useCategories();
-	const products = productsQuery.data?.items ?? [];
+	const catalogProducts = productsQuery.data?.items ?? EMPTY_PRODUCTS;
+	const products = useMemo(
+		() => rankHomeProducts(catalogProducts, topSellingQuery.data?.items.map((item) => item.productId) ?? [], 8),
+		[catalogProducts, topSellingQuery.data?.items],
+	);
 	const categories = categoriesQuery.data?.slice(0, 4) ?? [];
 	const heroProduct = products.find((product) => product.featured && product.images[0]) ?? products.find((product) => product.images[0]);
 	const configuredHeroBackground = import.meta.env.VITE_HOME_HERO_BACKGROUND_URL?.trim();
@@ -187,7 +216,7 @@ export function HomePage() {
 					) : (
 						<Row xs={2} lg={4} className="g-2 g-lg-3">
 							{categories.map((category, index) => {
-								const product = categoryProduct(category._id, products);
+								const product = categoryProduct(category._id, catalogProducts);
 								const image = product?.images[0]?.url || genericBackdrop;
 								return (
 									<Col key={category._id}>

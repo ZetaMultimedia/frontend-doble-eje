@@ -1,9 +1,14 @@
 import { apiFetch } from "../client";
-import type { Product, ProductInput, ProductListParams, ProductListResponse } from "../types";
+import type { Product, ProductInput, ProductListParams, ProductListResponse, TopSellingProduct } from "../types";
 
 export const productsService = {
 	list: (params: ProductListParams = {}, signal?: AbortSignal) =>
 		apiFetch<ProductListResponse>("/products", { query: { ...params }, signal }),
+	topSelling: (limit = 10, signal?: AbortSignal) =>
+		apiFetch<{ items: TopSellingProduct[] }>("/products/top-selling", {
+			query: { limit },
+			signal,
+		}),
 	// includeInactive: admin panel only (the backend ignores it for others).
 	getById: (id: string, signal?: AbortSignal, includeInactive = false) =>
 		apiFetch<Product>(`/products/${encodeURIComponent(id)}`, {
