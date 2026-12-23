@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@/api/types";
+import type { OrderStatus, PaymentStatus } from "@/api/types";
 
 export const PURCHASE_STATUS: Record<OrderStatus, { label: string; bg: string; text?: "dark" }> = {
 	PENDING: { label: "Pago pendiente", bg: "warning", text: "dark" },
@@ -6,8 +6,17 @@ export const PURCHASE_STATUS: Record<OrderStatus, { label: string; bg: string; t
 	CANCELLED: { label: "Cancelado", bg: "secondary" },
 };
 
-export function statusLabel(status: OrderStatus) {
-	return PURCHASE_STATUS[status].label;
+const PAYMENT_LABEL: Record<PaymentStatus, string> = {
+	PENDING: "Pago pendiente",
+	RECEIPT_SENT: "Comprobante enviado",
+	IN_REVIEW: "Pago en revisión",
+	APPROVED: "Pago aprobado",
+	REJECTED: "Pago rechazado",
+	CANCELLED: "Pago cancelado",
+};
+
+export function statusLabel(status: OrderStatus | PaymentStatus | string) {
+	return PURCHASE_STATUS[status as OrderStatus]?.label ?? PAYMENT_LABEL[status as PaymentStatus] ?? "Estado actualizado";
 }
 
 export function formatPurchaseDate(value: string) {

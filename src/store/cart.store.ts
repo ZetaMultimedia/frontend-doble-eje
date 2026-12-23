@@ -30,6 +30,7 @@ export interface CartKitLine {
 	name: string;
 	components: CartKitComponent[];
 	quantity: number;
+	kit_id?: string;
 	ruleRevision?: string;
 }
 
@@ -47,6 +48,7 @@ interface AddProductOptions {
 interface NewKit {
 	name?: string;
 	components: CartKitComponent[];
+	kit_id?: string;
 	ruleRevision?: string;
 }
 
@@ -115,7 +117,7 @@ export const useCartStore = create<CartState>()(
 				return added;
 			},
 
-			addKit: ({ name = "Kit personalizado", components, ruleRevision }, quantity = 1) => {
+			addKit: ({ name = "Kit personalizado", components, kit_id, ruleRevision }, quantity = 1) => {
 				const id = newKitId();
 				const parts = components
 					.map((component) => ({ ...component, quantity: whole(component.quantity) }))
@@ -124,7 +126,7 @@ export const useCartStore = create<CartState>()(
 				set((state) => ({
 					lines: [
 						...state.lines,
-						{ id, type: "kit", name, components: parts, quantity: Math.max(whole(quantity), 1), ruleRevision },
+						{ id, type: "kit", name, components: parts, quantity: Math.max(whole(quantity), 1), kit_id, ruleRevision },
 					],
 				}));
 				return id;
