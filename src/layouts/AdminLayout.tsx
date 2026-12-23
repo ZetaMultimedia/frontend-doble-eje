@@ -3,6 +3,7 @@ import { Button, Offcanvas } from "react-bootstrap";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import { useAuthStore, useCurrentUser, useIsMasterAdmin } from "@/store/auth.store";
+import badgeLight from "@/assets/brand/badge-light.png";
 import "./AdminLayout.css";
 
 type AdminNavItem = {
@@ -80,7 +81,7 @@ export function AdminLayout() {
 		<div className="admin-shell">
 			<aside className="admin-sidebar d-none d-lg-flex">
 				<Link to={PATHS.admin} className="admin-brand" aria-label="Doble Eje, inicio del panel">
-					<img src="/logo-doble-eje.svg" alt="" />
+					<img src={badgeLight} alt="" />
 					<span>
 						<strong>DOBLE EJE</strong>
 						<small>ADMINISTRACIÓN</small>

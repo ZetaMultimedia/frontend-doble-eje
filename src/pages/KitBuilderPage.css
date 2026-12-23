@@ -42,6 +42,13 @@
 	letter-spacing: -0.07em;
 }
 
+.kit-heading__badge {
+	width: clamp(4rem, 8vw, 6rem);
+	height: clamp(4rem, 8vw, 6rem);
+	margin-bottom: 1.25rem;
+	object-fit: contain;
+}
+
 .kit-heading__lead {
 	color: rgba(255, 255, 255, 0.68);
 }
