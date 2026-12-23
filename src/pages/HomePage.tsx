@@ -219,14 +219,15 @@ export function HomePage() {
 						<Row xs={2} lg={4} className="g-2 g-lg-3">
 							{categories.map((category, index) => {
 								const product = categoryProduct(category._id, catalogProducts);
-								const image = product?.images[0]?.url || genericBannerBackground;
+								const image = product?.images[0]?.url;
 								return (
 									<Col key={category._id}>
 										<Link
 											to={`${PATHS.catalog}?category=${encodeURIComponent(category._id)}`}
 											className="home-category-card"
+											style={!image ? { backgroundImage: `url("${genericBannerBackground}")` } : undefined}
 										>
-											<img src={image} alt="" loading="lazy" decoding="async" />
+											{image && <img src={image} alt="" loading="lazy" decoding="async" />}
 											<span className="home-category-index">
 												0{index + 1} / DOBLE EJE
 											</span>
@@ -271,7 +272,7 @@ export function HomePage() {
 					) : (
 						<Row xs={2} lg={4} className="g-2 g-lg-4">
 							{products.slice(0, 4).map((product, index) => {
-								const image = product.images[0]?.url || genericBannerBackground;
+								const image = product.images[0]?.url || genericBackdrop;
 								return (
 									<Col key={product._id}>
 										<Card className="home-product-card h-100">

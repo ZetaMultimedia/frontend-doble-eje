@@ -379,6 +379,8 @@
 	background:
 		linear-gradient(135deg, rgba(200, 16, 28, 0.17), transparent 58%),
 		#181a1d;
+	background-position: center;
+	background-size: cover;
 	color: var(--home-text);
 	text-decoration: none;
 	transition: border-color 180ms ease, transform 180ms ease;
