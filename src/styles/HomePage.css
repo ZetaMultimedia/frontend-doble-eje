@@ -67,12 +67,6 @@
 		var(--home-surface);
 }
 
-[data-bs-theme="light"] .home-page .home-kit-art {
-	background:
-		linear-gradient(135deg, rgba(229, 27, 37, 0.16), transparent 55%),
-		#f0f1f2;
-}
-
 [data-bs-theme="light"] .home-page .home-kit-watermark {
 	color: rgba(24, 26, 29, 0.35);
 }
@@ -385,6 +379,8 @@
 	background:
 		linear-gradient(135deg, rgba(200, 16, 28, 0.17), transparent 58%),
 		#181a1d;
+	background-position: center;
+	background-size: cover;
 	color: var(--home-text);
 	text-decoration: none;
 	transition: border-color 180ms ease, transform 180ms ease;
@@ -666,68 +662,21 @@
 	padding: clamp(1.5rem, 4.5vw, 3.75rem);
 	overflow: hidden;
 	border: 1px solid #514146;
+	color: #fff;
 	background:
 		linear-gradient(90deg, rgba(24, 26, 29, 0.96), rgba(24, 26, 29, 0.84) 62%, rgba(46, 17, 20, 0.82)),
 		#181a1d;
+	background-position: center;
+	background-size: cover;
 }
 
-.home-kit-art {
+.home-kit-badge {
 	position: relative;
-	display: grid;
-	aspect-ratio: 1;
-	max-width: 250px;
-	place-items: center;
+	z-index: 1;
+	width: min(28%, 11rem);
 	margin-inline: auto;
-	overflow: hidden;
-	border: 1px solid rgba(255, 104, 110, 0.45);
-	background:
-		linear-gradient(135deg, rgba(229, 27, 37, 0.28), transparent 55%),
-		#111315;
-	color: var(--home-text);
-	font-family: var(--brand-font-heading);
-	font-size: 2.6rem;
-	font-weight: 700;
-	letter-spacing: -0.08em;
-	line-height: 0.9;
-	text-align: center;
-}
-
-.home-kit-art > img {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	opacity: 0.58;
-}
-
-.home-kit-art::after {
-	position: absolute;
-	inset: 0;
-	background: linear-gradient(135deg, rgba(8, 9, 10, 0.24), rgba(8, 9, 10, 0.72));
-	content: "";
-	pointer-events: none;
-}
-
-.home-kit-orbit {
-	position: absolute;
-	width: 72%;
-	height: 72%;
-	border: 1px solid rgba(245, 246, 247, 0.22);
-	transform: rotate(45deg);
-}
-
-.home-kit-orbit-two {
-	width: 49%;
-	height: 49%;
-	border-color: rgba(255, 104, 110, 0.6);
-	transform: rotate(-45deg);
-}
-
-.home-kit-art > span {
-	position: relative;
-	z-index: 2;
-	text-shadow: 0 3px 20px #000;
+	mix-blend-mode: screen;
+	object-fit: contain;
 }
 
 .home-kit-copy {
@@ -738,7 +687,7 @@
 
 .home-kit-copy h2 {
 	margin-bottom: 0.9rem;
-	color: var(--home-text);
+	color: #fff;
 	font-size: clamp(1.8rem, 4vw, 3rem);
 	letter-spacing: -0.06em;
 	line-height: 1.05;
@@ -747,7 +696,7 @@
 .home-kit-copy > p:not(.home-kicker) {
 	max-width: 520px;
 	margin-bottom: 1.25rem;
-	color: var(--home-muted);
+	color: rgba(255, 255, 255, 0.72);
 	line-height: 1.6;
 }
 
@@ -968,7 +917,7 @@
 		padding: 1.2rem;
 	}
 
-	.home-kit-art {
+	.home-kit-badge {
 		width: min(100%, 220px);
 		margin: 0 auto;
 	}
