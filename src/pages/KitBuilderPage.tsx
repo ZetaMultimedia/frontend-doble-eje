@@ -48,8 +48,12 @@ export function KitBuilderPage() {
 	const products = useProducts({ page: 1, limit: 100, sort: "name" });
 	const categories = useCategories();
 	const activeProducts = useMemo(
-		() => (products.data?.items ?? []).filter((product) => product.active && product.stock > 0),
+		() => (products.data?.items ?? []).filter((product) => product.active),
 		[products.data?.items],
+	);
+	const availableProducts = useMemo(
+		() => activeProducts.filter((product) => product.stock > 0),
+		[activeProducts],
 	);
 	const [initialId, setInitialId] = useState("");
 	const initial = activeProducts.find((product) => product._id === initialId);
@@ -82,23 +86,35 @@ export function KitBuilderPage() {
 			return [{ _id: categoryId, name: category?.name ?? "General" }];
 		}
 		const ids = compatibility.data?.subcategoryIds ?? [];
-		return subcategories.filter((category) => ids.includes(category._id));
+		const parents = (categories.data ?? []).filter(
+			(category) => category.isActive && !parentId(category) && ids.includes(category._id),
+		);
+		return [
+			...subcategories.filter((category) => ids.includes(category._id)),
+			...parents,
+		];
 	}, [categories.data, compatibility.data?.subcategoryIds, initial]);
 
 	const compatibleProducts = useMemo(
 		() =>
-			activeProducts.filter((product) => {
+			availableProducts.filter((product) => {
 				if (initial && initialIsGeneral) {
 					return product._id !== initial._id && (
 						isGeneralProduct(product, generalCategoryIds)
 					);
 				}
 				const id = subcategoryId(product);
-				if (id) return compatibleSubcategories.some((category) => category._id === id);
+				if (id) {
+					const productSubcategory = categories.data?.find((category) => category._id === id);
+					const productParent = productSubcategory ? parentId(productSubcategory) : null;
+					return compatibleSubcategories.some((category) =>
+						category._id === id || (productParent && category._id === productParent),
+					);
+				}
 				return !subcategoryId(initial ?? product) &&
 					compatibleSubcategories.some((category) => category._id === productCategoryId(product));
 			}),
-		[activeProducts, compatibleSubcategories, generalCategoryIds, initial, initialIsGeneral],
+		[availableProducts, categories.data, compatibleSubcategories, generalCategoryIds, initial, initialIsGeneral],
 	);
 
 	const selectedComponents = compatibleProducts
@@ -204,11 +220,21 @@ export function KitBuilderPage() {
 							>
 								<option value="">Seleccionar producto inicial</option>
 								{activeProducts.map((product) => (
-									<option key={product._id} value={product._id}>
-										{product.name} — {formatPrice(product.price, product.currency)}
+									<option key={product._id} value={product._id} disabled={product.stock <= 0}>
+										{product.name} — {formatPrice(product.price, product.currency)}{product.stock <= 0 ? " (sin stock)" : ""}
 									</option>
 								))}
 							</Form.Select>
+							{!products.isPending && !products.isError && activeProducts.length === 0 && (
+								<Alert variant="warning" className="mt-3 mb-0">
+									No hay productos activos para usar como base. Activá al menos un producto en el catálogo.
+								</Alert>
+							)}
+							{!products.isPending && !products.isError && activeProducts.length > 0 && availableProducts.length === 0 && (
+								<Alert variant="warning" className="mt-3 mb-0">
+									Hay productos activos, pero ninguno tiene stock disponible.
+								</Alert>
+							)}
 
 							{compatibility.isPending && initialId && (
 								<div className="d-flex align-items-center gap-2 mt-3 text-body-secondary">
@@ -245,7 +271,8 @@ export function KitBuilderPage() {
 							{initial && compatibleSubcategories.map((subcategory) => {
 								const items = compatibleProducts.filter((product) =>
 									subcategoryId(product)
-										? subcategoryId(product) === subcategory._id
+										? subcategoryId(product) === subcategory._id ||
+											parentId(categories.data?.find((category) => category._id === subcategoryId(product)) ?? {}) === subcategory._id
 										: productCategoryId(product) === subcategory._id,
 								);
 								return (
