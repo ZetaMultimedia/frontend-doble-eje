@@ -80,7 +80,7 @@ export function HomePage() {
 	const categories = categoriesQuery.data?.slice(0, 4) ?? [];
 	const heroProduct = products.find((product) => product.featured && product.images[0]) ?? products.find((product) => product.images[0]);
 	const configuredHeroBackground = import.meta.env.VITE_HOME_HERO_BACKGROUND_URL?.trim();
-	const heroBackground = configuredHeroBackground || heroImage;
+	const heroBackground = configuredHeroBackground || genericBackdrop;
 
 	return (
 		<div className="home-page" data-bs-theme="dark">
@@ -129,7 +129,15 @@ export function HomePage() {
 									fetchPriority="high"
 									decoding="async"
 								/>
-							) : null}
+							) : (
+								<img
+									src={heroImage}
+									alt="Herramientas de precisión listas para el trabajo en taller"
+									className="home-hero-foreground"
+									fetchPriority="high"
+									decoding="async"
+								/>
+							)}
 							<div className="home-image-stamp">
 								<span>DE / 01</span>
 								<span>INDUSTRIAL GRADE</span>
