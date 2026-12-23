@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Container, Form, Pagination, Placeholder, Table } from "react-bootstrap";
-import { useUpdateUser, useUsers } from "@/api/hooks/useUsers";
+import { useResetUserPassword, useUpdateUser, useUsers } from "@/api/hooks/useUsers";
 import type { AdminUser, UserRole } from "@/api/types";
 import { ApiError } from "@/api/errors";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
@@ -43,6 +43,16 @@ export function AdminUsersPage() {
 		active: active === "all" ? undefined : active === "active",
 	});
 	const update = useUpdateUser();
+	const resetPassword = useResetUserPassword();
+
+	const requestPasswordReset = (user: AdminUser) => {
+		if (user.role === "MASTER_ADMIN" || userIdOf(user) === currentUser?.id) return;
+		if (!window.confirm(`¿Solicitar cambio de contraseña para ${user.name} ${user.lastname}?`)) return;
+		resetPassword.mutate(userIdOf(user), {
+			onSuccess: (result) => setNotice({ message: result.message, error: false }),
+			onError: (error) => setNotice({ message: errorMessage(error), error: true }),
+		});
+	};
 
 	const setUserActive = (user: AdminUser, activeValue: boolean) => {
 		const id = userIdOf(user);
@@ -240,6 +250,15 @@ export function AdminUsersPage() {
 												onClick={() => setEditing(user)}
 											>
 												Editar
+											</Button>
+											<Button
+												size="sm"
+												variant="outline-danger"
+												className="me-1"
+												disabled={protectedMaster || isSelf || resetPassword.isPending}
+												onClick={() => requestPasswordReset(user)}
+											>
+												Reset password
 											</Button>
 											{user.active ? (
 												<Button

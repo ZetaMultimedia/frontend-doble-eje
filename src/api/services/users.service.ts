@@ -94,6 +94,8 @@ export const usersService = {
 		);
 		return normalizeUser("data" in response ? response.data : response);
 	},
+	resetPassword: (id: string) =>
+		apiFetch<{ message: string }>(`/users/${encodeURIComponent(id)}/password-reset`, { method: "POST", body: {} }),
 	remove: (id: string) =>
 		apiFetch<void>(`/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

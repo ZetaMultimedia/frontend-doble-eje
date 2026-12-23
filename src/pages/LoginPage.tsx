@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Alert, Button, Card, Col, Container, Form, InputGroup, Row, Spinner } from "react-bootstrap";
 import { useForm } from "react-hook-form";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { ApiError } from "@/api/errors";
 import { PATHS } from "@/router/paths";
@@ -45,6 +45,7 @@ export function LoginPage() {
 	const login = useAuthStore((state) => state.login);
 	const redirectAfterLogin = useRedirectAfterLogin();
 	const location = useLocation();
+	const navigate = useNavigate();
 	const [formError, setFormError] = useState<string | null>(null);
 	const [showPassword, setShowPassword] = useState(false);
 
@@ -69,7 +70,11 @@ export function LoginPage() {
 		try {
 			// The backend answers with the user, the same data as GET /auth/me.
 			const user = await login({ email, password, rememberMe });
-			redirectAfterLogin(user);
+			if (user.mustChangePassword) {
+				navigate(PATHS.account, { replace: true, state: { forcePasswordChange: true } });
+			} else {
+				redirectAfterLogin(user);
+			}
 		} catch (error) {
 			setFormError(loginErrorMessage(error));
 			if (error instanceof ApiError && error.status === 400) {

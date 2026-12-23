@@ -147,6 +147,7 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 		control,
 		handleSubmit,
 		reset,
+		setValue,
 		setError,
 		formState: { errors, isSubmitting, dirtyFields },
 	} = useForm<ProductFormInput, unknown, ProductFormValues>({
@@ -336,7 +337,14 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 						<Col xs={12} sm={6}>
 							<Form.Group controlId="product-category">
 								<Form.Label>Categoría</Form.Label>
-								<Form.Select isInvalid={Boolean(errors.category_id)} {...field("category_id")}>
+								<Form.Select
+									isInvalid={Boolean(errors.category_id)}
+									{...field("category_id")}
+									onChange={(event) => {
+										field("category_id").onChange(event);
+										setValue("subcategory_id", null, { shouldDirty: true, shouldValidate: true });
+									}}
+								>
 									<option value="">Elegí una categoría</option>
 									{currentCategoryMissing && product && (
 										<option value={currentCategoryId}>

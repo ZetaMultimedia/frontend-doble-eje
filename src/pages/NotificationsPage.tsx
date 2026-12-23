@@ -1,10 +1,12 @@
 import { Alert, Badge, Button, Container, Spinner } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
 import {
 	useMarkAllNotificationsRead,
 	useMarkNotificationRead,
 	useMyNotifications,
 } from "@/api/hooks/useNotifications";
 import type { AppNotification } from "@/api/types";
+import { purchaseDetailPath } from "@/router/paths";
 import "./NotificationsPage.css";
 
 const dateFormatter = new Intl.DateTimeFormat("es-AR", {
@@ -15,11 +17,14 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", {
 function NotificationItem({
 	notification,
 	onRead,
+	onOpenOrder,
 }: {
 	notification: AppNotification;
 	onRead: (id: string) => void;
+	onOpenOrder: (notification: AppNotification) => void;
 }) {
 	const isUnread = !notification.readAt;
+	const hasOrder = typeof notification.data?.orderId === "string";
 
 	return (
 		<article className={`notification-card${isUnread ? " notification-card--unread" : ""}`}>
@@ -34,6 +39,11 @@ function NotificationItem({
 					)}
 				</div>
 				<p className="notification-card__copy">{notification.body}</p>
+				{hasOrder && (
+					<Button variant="link" className="p-0 mb-2" onClick={() => onOpenOrder(notification)}>
+						Ver pedido
+					</Button>
+				)}
 				<time className="notification-card__date" dateTime={notification.createdAt}>
 					{dateFormatter.format(new Date(notification.createdAt))}
 				</time>
@@ -49,6 +59,7 @@ function NotificationItem({
 
 export function NotificationsPage() {
 	const notifications = useMyNotifications();
+	const navigate = useNavigate();
 	const markRead = useMarkNotificationRead();
 	const markAllRead = useMarkAllNotificationsRead();
 	const items = notifications.data?.items ?? [];
@@ -100,6 +111,10 @@ export function NotificationsPage() {
 							key={notification._id}
 							notification={notification}
 							onRead={(id) => markRead.mutate(id)}
+							onOpenOrder={(notification) => {
+								if (!notification.readAt) markRead.mutate(notification._id);
+								navigate(purchaseDetailPath(notification.data.orderId as string));
+							}}
 						/>
 					))}
 				</section>

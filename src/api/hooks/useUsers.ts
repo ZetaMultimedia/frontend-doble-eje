@@ -45,6 +45,14 @@ export function useUpdateUser() {
 	});
 }
 
+export function useResetUserPassword() {
+	const invalidate = useInvalidateUsers();
+	return useMutation({
+		mutationFn: (id: string) => usersService.resetPassword(id),
+		onSuccess: invalidate,
+	});
+}
+
 export function useDeleteUser() {
 	const invalidate = useInvalidateUsers();
 	return useMutation({
