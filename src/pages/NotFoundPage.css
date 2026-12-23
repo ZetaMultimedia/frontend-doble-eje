@@ -1,0 +1,119 @@
+.not-found-page {
+	position: relative;
+	min-height: calc(100vh - 8rem);
+	overflow: hidden;
+	background:
+		radial-gradient(circle at 78% 32%, rgba(200, 16, 28, 0.22), transparent 28%),
+		linear-gradient(135deg, var(--de-surface, #111315), var(--de-bg, #191b1e));
+	color: var(--de-text, #f7f7f7);
+}
+
+.not-found-page__inner {
+	position: relative;
+	display: grid;
+	min-height: calc(100vh - 8rem);
+	align-items: center;
+	padding-top: 5rem;
+	padding-bottom: 5rem;
+}
+
+.not-found-page__code {
+	position: absolute;
+	right: -0.1em;
+	bottom: -0.25em;
+	color: rgba(255, 255, 255, 0.045);
+	font-size: clamp(14rem, 34vw, 32rem);
+	font-weight: 800;
+	letter-spacing: -0.1em;
+	line-height: 0.7;
+	user-select: none;
+}
+
+.not-found-page__content {
+	position: relative;
+	z-index: 1;
+	max-width: 38rem;
+	animation: not-found-rise 500ms ease both;
+}
+
+.not-found-page__eyebrow {
+	margin-bottom: 1.25rem;
+	color: var(--de-red, #c8101c);
+	font-size: 0.72rem;
+	font-weight: 800;
+	letter-spacing: 0.16em;
+}
+
+.not-found-page h1 {
+	max-width: 11ch;
+	margin-bottom: 1.25rem;
+	font-size: clamp(2.75rem, 7vw, 5.8rem);
+	font-weight: 800;
+	letter-spacing: -0.065em;
+	line-height: 0.94;
+}
+
+.not-found-page__message {
+	max-width: 30rem;
+	margin-bottom: 2rem;
+	color: var(--de-muted, rgba(255, 255, 255, 0.68));
+	font-size: 1.08rem;
+}
+
+.not-found-page__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.not-found-page__grid {
+	position: absolute;
+	right: 8%;
+	bottom: 15%;
+	width: min(32vw, 21rem);
+	aspect-ratio: 1;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background:
+		linear-gradient(90deg, transparent 49.5%, rgba(255, 255, 255, 0.11) 50%, transparent 50.5%),
+		linear-gradient(0deg, transparent 49.5%, rgba(255, 255, 255, 0.11) 50%, transparent 50.5%);
+	transform: rotate(18deg);
+}
+
+.not-found-page__grid::after {
+	position: absolute;
+	inset: 12%;
+	border: 1px solid rgba(200, 16, 28, 0.6);
+	content: "";
+}
+
+@keyframes not-found-rise {
+	from {
+		opacity: 0;
+		transform: translateY(1rem);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (max-width: 767.98px) {
+	.not-found-page__inner {
+		min-height: calc(100vh - 6rem);
+		padding-top: 4rem;
+		padding-bottom: 4rem;
+	}
+
+	.not-found-page__code {
+		right: -0.08em;
+		bottom: 0.1em;
+		font-size: 13rem;
+	}
+
+	.not-found-page__grid {
+		right: 12%;
+		bottom: 8%;
+		width: 12rem;
+		opacity: 0.55;
+	}
+}

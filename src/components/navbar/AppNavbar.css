@@ -702,25 +702,37 @@
 
 @media (max-width: 991.98px) {
   .navbar-doble__mainbar-inner {
-    flex-wrap: wrap;
-    gap: 18px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .navbar-doble__menu-toggle {
+    display: inline-flex;
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .navbar-doble__brand {
-    order: 1;
-    min-width: 150px;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    min-width: 0;
+    gap: 6px;
   }
 
   .navbar-doble__actions {
-    order: 2;
-    margin-left: auto;
-    gap: 16px;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    margin-left: 0;
+    gap: 6px;
   }
 
   .navbar-doble__search {
-    order: 3;
+    grid-column: 1 / -1;
+    grid-row: 2;
     width: 100%;
-    flex-basis: 100%;
     max-width: none;
   }
 
@@ -729,16 +741,33 @@
   }
 
   .navbar-doble__logo {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
   }
 
   .navbar-doble__brand-title {
-    font-size: 24px;
+    font-size: 21px;
   }
 
   .navbar-doble__brand-subtitle {
-    font-size: 17px;
+    font-size: 15px;
+  }
+
+  .navbar-doble__action--account .navbar-doble__action-label,
+  .navbar-doble__action--admin .navbar-doble__action-label,
+  .navbar-doble__action--users .navbar-doble__action-label,
+  .navbar-doble__action--logout .navbar-doble__action-label,
+  .navbar-doble__action--cart .navbar-doble__action-label {
+    display: none;
+  }
+
+  .navbar-doble__cart-box {
+    width: 38px;
+    height: 38px;
+  }
+
+  .navbar-doble__search-toggle {
+    display: none;
   }
 }
 
