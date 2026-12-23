@@ -21,6 +21,7 @@ export interface DeliveryLocation {
 	postalCode?: string;
 	city?: string;
 	province?: string;
+	availableForShipping?: boolean;
 	reference?: string;
 	location: { type: "Point"; coordinates: [number, number] };
 }

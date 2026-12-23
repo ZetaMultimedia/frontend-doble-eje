@@ -29,7 +29,7 @@ export const authService = {
 	updateProfile: (input: { firstName?: string; lastName?: string; username?: string; email?: string; password?: string }) =>
 		apiFetch<{ user: AuthUser }>("/auth/me", { method: "PATCH", body: input }).then((response) => response.user),
 	getDeliveryLocation: () => apiFetch<{ location: DeliveryLocation | null }>("/auth/delivery-location"),
-	saveDeliveryLocation: (input: { address?: string; postalCode?: string; city?: string; province?: string; reference?: string; longitude: number; latitude: number }) =>
+	saveDeliveryLocation: (input: { address?: string; postalCode?: string; city?: string; province?: string; availableForShipping?: boolean; reference?: string; longitude: number; latitude: number }) =>
 		apiFetch<{ location: DeliveryLocation }>("/auth/delivery-location", { method: "PUT", body: input }),
 	requestDeletion: () => apiFetch<{ message: string }>("/auth/deletion-request", { method: "POST", body: {} }),
 };
