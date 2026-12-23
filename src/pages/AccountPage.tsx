@@ -40,6 +40,7 @@ export function AccountPage() {
 	const [postalCode, setPostalCode] = useState("");
 	const [city, setCity] = useState("");
 	const [province, setProvince] = useState("");
+	const [availableForShipping, setAvailableForShipping] = useState(true);
 	const [reference, setReference] = useState("");
 	const [position, setPosition] = useState<[number, number]>(DEFAULT_POSITION);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export function AccountPage() {
 			setPostalCode(location.postalCode ?? "");
 			setCity(location.city ?? "");
 			setProvince(location.province ?? "");
+			setAvailableForShipping(location.availableForShipping ?? true);
 			setReference(location.reference ?? "");
 			setPosition([location.location.coordinates[1], location.location.coordinates[0]]);
 		}).catch(() => setError("No pudimos cargar tu ubicación guardada."));
@@ -93,6 +95,7 @@ export function AccountPage() {
 				postalCode: postalCode.trim() || undefined,
 				city: city.trim() || undefined,
 				province: province.trim() || undefined,
+				availableForShipping,
 				reference: reference.trim() || undefined,
 				longitude: position[1],
 				latitude: position[0],
@@ -257,6 +260,14 @@ export function AccountPage() {
 								<Form.Label>Referencia</Form.Label>
 								<Form.Control value={reference} onChange={(event) => setReference(event.target.value)} />
 							</Form.Group>
+							<Form.Check
+								className="mb-3"
+								type="switch"
+								id="available-for-shipping"
+								label="Estoy disponible para recibir envíos"
+								checked={availableForShipping}
+								onChange={(event) => setAvailableForShipping(event.target.checked)}
+							/>
 							<MapContainer center={position} zoom={13} style={{ height: 260 }} className="rounded mb-2">
 								<TileLayer
 									attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
