@@ -13,7 +13,7 @@ export function AdminCatalogPage() {
 	const navigate = useNavigate();
 	const showNotice = (message: string) => setNotice({ id: Date.now(), message });
 	const applyCoupon = (params: { productId?: string; categoryId?: string }) => {
-		const query = new URLSearchParams({ nuevo: "1" });
+		const query = new URLSearchParams(params.productId ? { aplicar: "producto" } : { nuevo: "1" });
 		if (params.productId) query.set("producto", params.productId);
 		if (params.categoryId) query.set("categoria", params.categoryId);
 		navigate(`${PATHS.adminPromotions}?${query.toString()}`);

@@ -30,6 +30,7 @@ interface AuthState {
 }
 
 export const ADMIN_ROLES: UserRole[] = ["ADMIN", "MASTER_ADMIN"];
+export const OPERATIONAL_ROLES: UserRole[] = [...ADMIN_ROLES, "DRIVER", "CONTRACTOR"];
 
 // Cached queries can hold data of the previous user (their orders, inactive
 // categories for admins...), so they are dropped whenever the user changes.

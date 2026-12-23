@@ -11,10 +11,11 @@ import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { ContactPage } from "@/pages/ContactPage";
-import { ADMIN_ROLES } from "@/store/auth.store";
+import { ADMIN_ROLES, OPERATIONAL_ROLES } from "@/store/auth.store";
 import { PATHS } from "./paths";
 import { CheckoutPage } from "@/pages/checkout/CheckoutPage";
 import { PurchasesPage } from "@/pages/PurchasesPage";
+import { AccountPage } from "@/pages/AccountPage";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoute";
 import { AdminOrdersPage } from "@/pages/admin/AdminOrdersPage";
 import { AdminCouponsPage } from "@/pages/admin/AdminCouponsPage";
@@ -58,6 +59,7 @@ export const router = createBrowserRouter([
 				element: <ProtectedRoute />,
 				children: [
 					{ path: PATHS.purchases, element: <PurchasesPage /> },
+					{ path: PATHS.account, element: <AccountPage /> },
 					{ path: PATHS.notifications, element: <NotificationsPage /> },
 					{ path: PATHS.checkout, element: <CheckoutPage /> },
 				],
@@ -65,7 +67,7 @@ export const router = createBrowserRouter([
 
 			// Admin and Master Admin
 			{
-				element: <ProtectedRoute roles={ADMIN_ROLES} />,
+				element: <ProtectedRoute roles={OPERATIONAL_ROLES} />,
 				children: [
 					{
 						path: PATHS.admin,

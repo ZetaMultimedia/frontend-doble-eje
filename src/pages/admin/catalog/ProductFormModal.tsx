@@ -84,6 +84,12 @@ function manualPublicId() {
 	return `manual-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function categoryParentId(category: Category) {
+	return typeof category.parent_id === "object" && category.parent_id
+		? category.parent_id._id
+		: category.parent_id ?? null;
+}
+
 function defaultValues(product: Product | undefined, adminId: string): ProductFormInput {
 	if (!product) {
 		const draft = adminDrafts.productCreate.read<ProductFormInput>(adminId);
@@ -162,13 +168,13 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 	// (so editing other fields does not force a category change).
 	const currentCategoryId = product ? productCategoryId(product) : "";
 	const categoryOptions = categories.filter(
-		(category) => category.isActive || category._id === currentCategoryId,
+		(category) => !categoryParentId(category) && (category.isActive || category._id === currentCategoryId),
 	);
 	const currentCategoryMissing =
 		currentCategoryId && !categoryOptions.some((category) => category._id === currentCategoryId);
 	const selectedCategoryId = watchedValues.category_id ?? currentCategoryId;
 	const subcategoryOptions = categories.filter(
-		(category) => category.isActive && category.parent_id === selectedCategoryId,
+		(category) => category.isActive && categoryParentId(category) === selectedCategoryId,
 	);
 
 	const addImage = () => {

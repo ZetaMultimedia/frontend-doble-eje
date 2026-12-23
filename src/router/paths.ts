@@ -12,6 +12,7 @@ export const PATHS = {
 	login: "/login",
 	register: "/registro",
 	purchases: "/mis-compras",
+	account: "/cuenta",
 	notifications: "/notificaciones",
 	checkout: "/checkout",
 	admin: "/admin",

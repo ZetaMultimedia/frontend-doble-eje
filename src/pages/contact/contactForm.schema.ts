@@ -4,6 +4,11 @@ export const CONTACT_TYPES = ["GENERAL", "VISIT"] as const;
 export type ContactType = (typeof CONTACT_TYPES)[number];
 
 export const contactPhonePattern = /^[0-9+()\s-]{6,30}$/;
+const availabilityWindowSchema = z.object({
+	date: z.string().trim(),
+	timeFrom: z.string().trim(),
+	timeTo: z.string().trim(),
+});
 
 const isTodayOrLater = (value: string) => {
 	const [year, month, day] = value.split("-").map(Number);
@@ -45,23 +50,7 @@ export const contactFormSchema = z
 		type: z.enum(CONTACT_TYPES, {
 			message: "Seleccioná un tipo de consulta válido",
 		}),
-		preferredDate: z
-			.string()
-			.trim()
-			.optional()
-			.or(z.literal(""))
-			.refine((value) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value), {
-				message: "La fecha preferida debe tener el formato AAAA-MM-DD",
-			})
-			.refine((value) => !value || isTodayOrLater(value), {
-				message: "La fecha preferida no puede ser anterior a hoy",
-			}),
-		preferredTime: z
-			.string()
-			.trim()
-			.max(50, "El horario preferido puede tener hasta 50 caracteres")
-			.optional()
-			.or(z.literal("")),
+		availabilityWindows: z.array(availabilityWindowSchema).max(5, "Podés indicar hasta 5 opciones").default([]),
 		message: z
 			.string()
 			.trim()
@@ -70,9 +59,6 @@ export const contactFormSchema = z
 	})
 	.superRefine((data, ctx) => {
 		const phone = data.phone?.trim() ?? "";
-		const preferredDate = data.preferredDate?.trim() ?? "";
-		const preferredTime = data.preferredTime?.trim() ?? "";
-
 		if (data.type === "VISIT" && !phone) {
 			ctx.addIssue({
 				code: "custom",
@@ -88,19 +74,35 @@ export const contactFormSchema = z
 			});
 		}
 
-		if (data.type === "VISIT" && !preferredDate) {
-			ctx.addIssue({
-				code: "custom",
-				path: ["preferredDate"],
-				message: "Seleccioná una fecha preferida para la visita",
-			});
-		}
-
-		if (data.type === "VISIT" && !preferredTime) {
-			ctx.addIssue({
-				code: "custom",
-				path: ["preferredTime"],
-				message: "Seleccioná un horario preferido para la visita",
+		if (data.type === "VISIT") {
+			if (data.availabilityWindows.length === 0) {
+				ctx.addIssue({
+					code: "custom",
+					path: ["availabilityWindows"],
+					message: "Agregá al menos una opción de disponibilidad",
+				});
+			}
+			data.availabilityWindows.forEach((window, index) => {
+				if (!/^\d{4}-\d{2}-\d{2}$/.test(window.date) || !isTodayOrLater(window.date)) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["availabilityWindows", index, "date"],
+						message: "Elegí una fecha válida desde hoy",
+					});
+				}
+				if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(window.timeFrom) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(window.timeTo)) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["availabilityWindows", index, "timeFrom"],
+						message: "Indicá un rango horario válido",
+					});
+				} else if (window.timeFrom >= window.timeTo) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["availabilityWindows", index, "timeTo"],
+						message: "La hora final debe ser posterior a la inicial",
+					});
+				}
 			});
 		}
 	});
@@ -114,7 +116,6 @@ export const contactFormDefaultValues: ContactFormValues = {
 	email: "",
 	phone: "",
 	type: "GENERAL",
-	preferredDate: "",
-	preferredTime: "",
+	availabilityWindows: [],
 	message: "",
 };
