@@ -13,6 +13,7 @@ export function buildOrderInput(lines: CartLine[], paymentMethod: PaymentMethod,
 		} else {
 			kits.push({
 				quantity: line.quantity,
+				...(line.kit_id && { kit_id: line.kit_id }),
 				components: line.components.map((part) => ({ product_id: part.productId, quantity: part.quantity })),
 			});
 		}

@@ -80,6 +80,7 @@ export function useCartDetails() {
 			queryFn: () =>
 				kitsService.validate({
 					quantity: line.quantity,
+					kit_id: line.kit_id,
 					components: line.components.map((part) => ({
 						product_id: part.productId,
 						quantity: part.quantity,

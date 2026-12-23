@@ -174,6 +174,7 @@ export function KitBuilderPage() {
 				{
 					name: `Kit ${initial.name}`,
 					components: allComponents,
+					kit_id: compatibility.data?.kitId,
 					ruleRevision: result.ruleRevision ?? result.rule_revision ?? compatibility.data?.ruleRevision,
 				},
 				1,
