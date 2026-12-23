@@ -25,7 +25,7 @@ import { AdminMetricsPage } from "@/pages/admin/AdminMetricsPage";
 import { AdminInquiriesPage } from "@/pages/admin/AdminInquiriesPage";
 import { AdminDistributionsPage } from "@/pages/admin/AdminDistributionsPage";
 import { AdminUsersPage } from "@/pages/admin/AdminUsersPage";
-import { AdminPaymentsPage } from "@/pages/admin/AdminPaymentsPage";
+import AdminPaymentsPage from "@/pages/admin/AdminPaymentsPage";
 import { KitBuilderPage } from "@/pages/KitBuilderPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { AdminFeatureAccessPage } from "@/pages/admin/AdminFeatureAccessPage";

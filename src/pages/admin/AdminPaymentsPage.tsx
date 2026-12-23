@@ -145,6 +145,8 @@ export function AdminPaymentsPage() {
 	);
 }
 
+export default AdminPaymentsPage;
+
 function PaymentReviewModal({
 	order,
 	onClose,
