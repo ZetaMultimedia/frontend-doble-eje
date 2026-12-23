@@ -1,7 +1,7 @@
 import { Card, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
-import logo from "@/assets/brand/logo-dark.svg";
 import { PATHS } from "@/router/paths";
+import { PageBanner } from "@/components/PageBanner";
 
 // Generic copy approved for now; replace it with the brand's real story when
 // the team has it (card 13 - Page/About).
@@ -30,31 +30,14 @@ const VALUES = [
 export function AboutPage() {
 	return (
 		<>
-			<section className="py-5 bg-body-tertiary border-bottom">
-				<Container>
-					<Row className="align-items-center g-4">
-						<Col xs={12} md={4} className="text-center">
-							<img
-								src={logo}
-								alt="Doble Eje Tools"
-								className="img-fluid"
-								style={{ maxHeight: 220 }}
-								width={188}
-								height={220}
-							/>
-						</Col>
-						<Col xs={12} md={8}>
-							<p className="text-uppercase fw-semibold text-body-secondary mb-2">
-								Nosotros
-							</p>
-							<h1 className="display-5 mb-3">
-								DOBLE EJE <span className="text-brand">TOOLS</span>
-							</h1>
-							<p className="lead mb-0">Herramientas para cada desafío.</p>
-						</Col>
-					</Row>
-				</Container>
-			</section>
+			<Container className="py-4 py-md-5">
+				<PageBanner
+					section="NOSOTROS"
+					title={<>Doble Eje <span className="text-brand">Tools</span></>}
+					description="Herramientas para cada desafío."
+					index="03"
+				/>
+			</Container>
 
 			<section className="py-5">
 				<Container>

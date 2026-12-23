@@ -81,7 +81,6 @@ export function AppNavbar() {
       <TopBar
         hrefs={NAV_HREFS}
         isAuthenticated={isAuthenticated}
-        isMasterAdmin={isMasterAdmin}
       />
       <MainBar
         cartCount={cartCount}

@@ -458,6 +458,11 @@
   background: var(--de-red-hover);
 }
 
+.navbar-doble__action--favorites:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
 .navbar-doble__action--cart:hover .navbar-doble__cart-box .navbar-doble__action-icon,
 .navbar-doble__action--cart:focus-visible .navbar-doble__cart-box .navbar-doble__action-icon {
   transform: scale(1.08);

@@ -1,12 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from "react-bootstrap";
 import { useForm } from "react-hook-form";
 import { ApiError } from "@/api/errors";
 import { inquiriesService } from "@/api/services/inquiries.service";
 import { useIsAuthenticated } from "@/store/auth.store";
-import logoDark from "@/assets/brand/logo-dark.svg";
-import logoLight from "@/assets/brand/logo-light.svg";
+import { PageBanner } from "@/components/PageBanner";
 import {
 	contactFormDefaultValues,
 	contactFormSchema,
@@ -20,23 +19,6 @@ function todayIsoDate() {
 	const month = String(today.getMonth() + 1).padStart(2, "0");
 	const day = String(today.getDate()).padStart(2, "0");
 	return `${year}-${month}-${day}`;
-}
-
-function useCurrentTheme() {
-	const [theme, setTheme] = useState(() =>
-		document.documentElement.getAttribute("data-bs-theme") ?? "dark",
-	);
-
-	useEffect(() => {
-		const html = document.documentElement;
-		const observer = new MutationObserver(() => {
-			setTheme(html.getAttribute("data-bs-theme") ?? "dark");
-		});
-		observer.observe(html, { attributes: true, attributeFilter: ["data-bs-theme"] });
-		return () => observer.disconnect();
-	}, []);
-
-	return theme;
 }
 
 const CONTACT_FIELD_NAMES = [
@@ -72,8 +54,6 @@ export function ContactPage() {
 	const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 	const [submittedInquiry, setSubmittedInquiry] = useState<{ id: string; files: File[] } | null>(null);
 	const isAuthenticated = useIsAuthenticated();
-	const theme = useCurrentTheme();
-	const logo = theme === "dark" ? logoLight : logoDark;
 
 	const {
 		register,
@@ -177,34 +157,14 @@ export function ContactPage() {
 
 	return (
 		<>
-			<section className="py-5 bg-body-tertiary border-bottom">
-				<Container>
-					<Row className="align-items-center g-4">
-						<Col xs={12} md={4} className="text-center">
-							<img
-								src={logo}
-								alt="Doble Eje Tools"
-								className="img-fluid"
-								style={{ maxHeight: 220 }}
-								width={188}
-								height={220}
-							/>
-						</Col>
-						<Col xs={12} md={8}>
-							<p className="text-uppercase fw-semibold text-body-secondary mb-2">
-								Contacto
-							</p>
-							<h1 className="display-5 mb-3">
-								Estamos para <span className="text-brand">ayudarte</span>
-							</h1>
-							<p className="lead mb-0">
-								Escribinos tu consulta o solicitá una visita. Te respondemos a la
-								brevedad.
-							</p>
-						</Col>
-					</Row>
-				</Container>
-			</section>
+			<Container className="py-4 py-md-5">
+				<PageBanner
+					section="CONTACTO"
+					title={<>Estamos para <span className="text-brand">ayudarte</span></>}
+					description="Escribinos tu consulta o solicitá una visita. Te respondemos a la brevedad."
+					index="04"
+				/>
+			</Container>
 
 			<section className="py-5">
 				<Container>

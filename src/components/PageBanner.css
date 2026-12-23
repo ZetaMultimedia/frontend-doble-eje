@@ -1,0 +1,72 @@
+.page-banner {
+	position: relative;
+	padding: clamp(1.5rem, 5vw, 3.5rem);
+	overflow: hidden;
+	background:
+		linear-gradient(112deg, rgba(20, 22, 25, 0.96) 0%, rgba(32, 35, 39, 0.94) 64%, rgba(79, 24, 27, 0.92) 100%);
+	color: #fff;
+}
+
+.page-banner::after {
+	position: absolute;
+	top: -42%;
+	right: 9%;
+	width: clamp(12rem, 28vw, 25rem);
+	aspect-ratio: 1;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 50%;
+	box-shadow: 0 0 0 2.5rem rgba(255, 255, 255, 0.025), 0 0 0 5rem rgba(255, 255, 255, 0.02);
+	content: "";
+	pointer-events: none;
+}
+
+.page-banner__eyebrow {
+	position: relative;
+	z-index: 1;
+	color: #ff777e;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.15em;
+}
+
+.page-banner__eyebrow i {
+	padding: 0 0.4rem;
+	color: rgba(255, 255, 255, 0.5);
+	font-style: normal;
+}
+
+.page-banner__title {
+	position: relative;
+	z-index: 1;
+	max-width: 16ch;
+	color: #fff;
+	font-size: clamp(2rem, 5vw, 3.7rem);
+	letter-spacing: -0.055em;
+	line-height: 1.02;
+}
+
+.page-banner__description {
+	position: relative;
+	z-index: 1;
+	color: rgba(255, 255, 255, 0.72);
+}
+
+.page-banner__index {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	color: rgba(255, 255, 255, 0.7);
+	font-family: var(--brand-font-heading);
+	font-size: 0.85rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+}
+
+.page-banner__index i {
+	display: block;
+	width: 2rem;
+	height: 2px;
+	background: #e51b25;
+}

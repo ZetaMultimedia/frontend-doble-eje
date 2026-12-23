@@ -112,7 +112,7 @@ export function HomePage() {
 	const heroBackground = configuredHeroBackground || genericBackdrop;
 
 	return (
-		<div className="home-page" data-bs-theme="dark">
+		<div className="home-page">
 			<Container className="home-container">
 				<section className="home-hero" aria-labelledby="home-title">
 					<div className="home-hero-copy">
@@ -318,9 +318,14 @@ export function HomePage() {
 					)}
 				</section>
 
-				<section className="home-kit-banner" aria-labelledby="kit-title">
+				<section
+					className="home-kit-banner"
+					aria-labelledby="kit-title"
+					style={{
+						backgroundImage: `linear-gradient(90deg, rgba(16, 17, 19, 0.92), rgba(16, 17, 19, 0.8) 62%, rgba(46, 17, 20, 0.78)), url("${kitCreationImage}")`,
+					}}
+				>
 					<div className="home-kit-art" aria-hidden="true">
-						<img src={kitCreationImage} alt="" loading="lazy" decoding="async" />
 						<div className="home-kit-orbit home-kit-orbit-one" />
 						<div className="home-kit-orbit home-kit-orbit-two" />
 						<span>KIT<br />/ DE</span>
