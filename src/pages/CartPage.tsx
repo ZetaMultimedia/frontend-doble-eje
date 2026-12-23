@@ -7,12 +7,40 @@ import { ConfirmModal } from "@/pages/admin/catalog/ConfirmModal";
 import { PATHS, productDetailPath } from "@/router/paths";
 import { useCartStore } from "@/store/cart.store";
 import { formatPrice } from "@/utils/format";
+import { useValidateCoupon } from "@/api/hooks/useCoupons";
+import type { CouponValidation } from "@/api/services/coupons.service";
 
 export function CartPage() {
 	const navigate = useNavigate();
 	const cart = useCartDetails();
 	const clear = useCartStore((state) => state.clear);
+	const rawLines = useCartStore((state) => state.lines);
+	const setCoupon = useCartStore((state) => state.setCoupon);
+	const savedCoupon = useCartStore((state) => state.coupon ?? "");
 	const [confirmClear, setConfirmClear] = useState(false);
+	const [couponCode, setCouponCode] = useState(savedCoupon);
+	const [coupon, setCouponResult] = useState<CouponValidation | null>(null);
+	const validateCoupon = useValidateCoupon();
+	const applyCoupon = async () => {
+		const code = couponCode.trim();
+		if (!code) return;
+		try {
+			const result = await validateCoupon.mutateAsync({
+				code,
+				cart: {
+					items: rawLines.filter((line) => line.type === "product").map((line) => ({ product_id: line.productId, quantity: line.quantity })),
+					kits: rawLines.filter((line) => line.type === "kit").map((line) => ({
+						quantity: line.quantity,
+						components: line.components.map((part) => ({ product_id: part.productId, quantity: part.quantity })),
+					})),
+				},
+			});
+			setCouponResult(result);
+			setCoupon(result.code);
+		} catch {
+			setCouponResult(null);
+		}
+	};
 
 	if (cart.lines.length === 0) {
 		return (
@@ -70,6 +98,17 @@ export function CartPage() {
 					<Card className="border-0 shadow-sm position-sticky" style={{ top: "1rem" }}>
 						<Card.Body className="p-4">
 							<h2 className="h5 mb-3">Resumen</h2>
+							<Form.Group className="mb-3">
+								<Form.Label>Cupón de descuento</Form.Label>
+								<InputGroup>
+									<Form.Control value={couponCode} onChange={(event) => setCouponCode(event.target.value)} placeholder="Código" />
+									<Button onClick={() => void applyCoupon()} disabled={!couponCode.trim() || validateCoupon.isPending}>
+										{validateCoupon.isPending ? "…" : "Aplicar"}
+									</Button>
+								</InputGroup>
+								{validateCoupon.isError && <Form.Text className="text-danger">El cupón no aplica a este carrito.</Form.Text>}
+								{coupon && <Form.Text className="text-success">Cupón {coupon.code} aplicado.</Form.Text>}
+							</Form.Group>
 							{cart.isLoading && cart.totals.length === 0 ? (
 								<div className="d-flex align-items-center gap-2 text-body-secondary">
 									<Spinner size="sm" aria-hidden="true" /> Calculando…
@@ -84,10 +123,16 @@ export function CartPage() {
 											<dt className="fw-normal">Subtotal</dt>
 											<dd className="mb-1">{formatPrice(total.subtotal, total.currency)}</dd>
 										</div>
+										{coupon && cart.totals.length === 1 && (
+											<div className="d-flex justify-content-between text-success">
+												<dt className="fw-normal">Descuento</dt>
+												<dd className="mb-1">− {formatPrice(coupon.discount, total.currency)}</dd>
+											</div>
+										)}
 										<div className="d-flex justify-content-between fs-5 fw-bold border-top pt-2">
 											<dt>Total</dt>
 											<dd className="mb-0" data-testid={`total-${total.currency}`}>
-												{formatPrice(total.total, total.currency)}
+												{formatPrice(coupon && cart.totals.length === 1 ? coupon.total : total.total, total.currency)}
 											</dd>
 										</div>
 									</dl>

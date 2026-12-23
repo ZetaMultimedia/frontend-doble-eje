@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Badge, Button, Card } from "react-bootstrap";
+import { Badge, Button, Card, Form, InputGroup } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import type { Product } from "@/api/types";
 import { productDetailPath } from "@/router/paths";
-import { useCartStore } from "@/store/cart.store";
+import { selectProductQuantity, useCartStore } from "@/store/cart.store";
 import { useFavoritesStore } from "@/store/favorites.store";
 import { formatPrice, productCategoryName } from "@/utils/format";
 
@@ -16,6 +16,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
 	const addProduct = useCartStore((state) => state.addProduct);
+	const quantity = useCartStore(selectProductQuantity(product._id));
+	const setQuantity = useCartStore((state) => state.setQuantity);
 	const toggleFavorite = useFavoritesStore((state) => state.toggle);
 	const isFavorite = useFavoritesStore((state) => state.productIds.includes(product._id));
 	const [added, setAdded] = useState(false);
@@ -69,7 +71,13 @@ export function ProductCard({ product }: ProductCardProps) {
 				♥
 			</button>
 			<Card.Footer className="border-0 bg-transparent px-3 pb-3 pt-0 px-lg-4 pb-lg-4">
-				<Button
+				{quantity > 0 ? (
+					<InputGroup>
+						<Button variant="outline-secondary" onClick={() => setQuantity(product._id, quantity - 1)} aria-label={`Restar uno de ${product.name}`}>−</Button>
+						<Form.Control className="text-center" value={quantity} readOnly aria-label={`Cantidad de ${product.name}`} />
+						<Button variant="outline-secondary" disabled={quantity >= product.stock} onClick={() => addProduct(product._id, 1, { stock: product.stock })} aria-label={`Sumar uno de ${product.name}`}>+</Button>
+					</InputGroup>
+				) : <Button
 					variant={added ? "outline-success" : "primary"}
 					className="w-100"
 					disabled={product.stock <= 0}
@@ -84,7 +92,7 @@ export function ProductCard({ product }: ProductCardProps) {
 					aria-live="polite"
 				>
 					{product.stock <= 0 ? "Sin stock" : added ? "Agregado al carrito" : "Agregar al carrito"}
-				</Button>
+				</Button>}
 			</Card.Footer>
 		</Card>
 	);

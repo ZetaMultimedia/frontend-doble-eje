@@ -34,6 +34,7 @@ export function CheckoutPage() {
 	const queryClient = useQueryClient();
 	const cart = useCartDetails();
 	const lines = useCartStore((state) => state.lines);
+	const cartCoupon = useCartStore((state) => state.coupon ?? "");
 	const clearCart = useCartStore((state) => state.clear);
 	const createOrder = useCreateOrder();
 	const validateCoupon = useValidateCoupon();
@@ -58,7 +59,7 @@ export function CheckoutPage() {
 		resolver: zodResolver(checkoutSchema),
 		mode: "onSubmit",
 		reValidateMode: "onChange",
-		defaultValues: { payment_method: "CASH", coupon: "" },
+		defaultValues: { payment_method: "CASH", coupon: cartCoupon },
 	});
 	const paymentMethod = useWatch({ control, name: "payment_method" });
 	const couponText = useWatch({ control, name: "coupon" });

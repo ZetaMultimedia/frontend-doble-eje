@@ -52,6 +52,7 @@ interface NewKit {
 
 interface CartState {
 	lines: CartLine[];
+	coupon?: string;
 	// Returns how many units were really added (0 if the stock is already in the cart).
 	addProduct: (productId: string, quantity?: number, options?: AddProductOptions) => number;
 	// For Page/Kit: adds a custom kit as one line with its components.
@@ -62,6 +63,7 @@ interface CartState {
 	// The customer saw the new price: stop warning about it.
 	acceptCurrentPrice: (lineId: string, price: number, currency?: Currency) => void;
 	clear: () => void;
+	setCoupon: (code?: string) => void;
 }
 
 const whole = (value: number) => (Number.isFinite(value) ? Math.trunc(value) : 0);
@@ -74,6 +76,7 @@ export const useCartStore = create<CartState>()(
 	persist(
 		(set, get) => ({
 			lines: [],
+			coupon: undefined,
 
 			addProduct: (productId, quantity = 1, { price, currency, stock } = {}) => {
 				const existing = get().lines.find(
@@ -148,7 +151,8 @@ export const useCartStore = create<CartState>()(
 					),
 				})),
 
-			clear: () => set({ lines: [] }),
+			clear: () => set({ lines: [], coupon: undefined }),
+			setCoupon: (coupon) => set({ coupon: coupon?.trim().toUpperCase() || undefined }),
 		}),
 		{
 			name: STORAGE_KEYS.cart,

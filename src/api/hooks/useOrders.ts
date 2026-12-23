@@ -62,6 +62,20 @@ export function useUpdateOrderStatus() {
 	});
 }
 
+export function useCancelOrder() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) => ordersService.cancel(id),
+		onSuccess: (order) => {
+			queryClient.setQueryData(queryKeys.orders.detail(order._id), order);
+			return Promise.all([
+				queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+				queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+			]);
+		},
+	});
+}
+
 export function useUpdatePaymentStatus() {
 	const queryClient = useQueryClient();
 	return useMutation({

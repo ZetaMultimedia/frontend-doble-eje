@@ -1,5 +1,5 @@
 import { Alert, Badge, Button, Card, Col, Row, Spinner, Table } from "react-bootstrap";
-import { useOrder } from "@/api/hooks/useOrders";
+import { useCancelOrder, useOrder } from "@/api/hooks/useOrders";
 import type { Order, OrderStatus } from "@/api/types";
 import { PAYMENT_METHODS } from "@/config/payment";
 import { PaymentStatusBadge } from "@/components/payment/PaymentStatusBadge";
@@ -31,6 +31,7 @@ type HistoryEvent = {
 
 export function PurchaseDetail({ orderId, onClose }: PurchaseDetailProps) {
 	const orderQuery = useOrder(orderId);
+	const cancel = useCancelOrder();
 
 	return (
 		<Card className="purchase-detail shadow-sm" aria-live="polite">
@@ -50,6 +51,20 @@ export function PurchaseDetail({ orderId, onClose }: PurchaseDetailProps) {
 					>
 						{orderQuery.isFetching ? "Actualizando…" : "Actualizar"}
 					</Button>
+					{orderQuery.data && ["PENDING", "PAID"].includes(orderQuery.data.status) && (
+						<Button
+							variant="outline-danger"
+							size="sm"
+							disabled={cancel.isPending}
+							onClick={() => {
+								if (window.confirm("¿Querés cancelar este pedido? Esta acción no se puede deshacer.")) {
+									cancel.mutate(orderId);
+								}
+							}}
+						>
+							{cancel.isPending ? "Cancelando…" : "Cancelar pedido"}
+						</Button>
+					)}
 					<Button variant="outline-secondary" size="sm" onClick={onClose}>
 						Cerrar
 					</Button>
@@ -76,6 +91,7 @@ export function PurchaseDetail({ orderId, onClose }: PurchaseDetailProps) {
 						</Button>
 					</Alert>
 				)}
+				{cancel.isError && <Alert variant="danger">{cancel.error.message}</Alert>}
 
 				{orderQuery.data && <PurchaseDetailContent order={orderQuery.data} />}
 			</Card.Body>

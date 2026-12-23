@@ -23,6 +23,8 @@ export const ordersService = {
 			method: "PATCH",
 			body: { status: input.paymentStatus, reason: input.reason },
 		}),
+	cancel: (id: string) =>
+		apiFetch<Order>(`${ORDERS_URL}/${encodeURIComponent(id)}/cancel`, { method: "POST", body: {} }),
 	listMine: async (signal?: AbortSignal) =>
 		(await apiFetch(`${ORDERS_URL}/me`, { signal }) as Parameters<typeof normalizeOrder>[0][]).map(normalizeOrder),
 	// Admin / Master Admin only.
