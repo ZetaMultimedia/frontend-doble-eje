@@ -206,9 +206,13 @@ export interface Zone {
 	_id: string;
 	name: string;
 	description?: string;
-	neighborhoods: string[];
-	postalCodes: string[];
+	area: {
+		type: "Polygon";
+		coordinates: number[][][];
+	};
 	deliveryDays: number[];
+	color: string;
+	areaKm2?: number;
 	active: boolean;
 	createdAt?: string;
 	updatedAt?: string;
@@ -217,9 +221,12 @@ export interface Zone {
 export interface ZoneInput {
 	name: string;
 	description?: string;
-	neighborhoods: string[];
-	postalCodes: string[];
+	area: {
+		type: "Polygon";
+		coordinates: number[][][];
+	};
 	deliveryDays: number[];
+	color?: string;
 	active: boolean;
 }
 

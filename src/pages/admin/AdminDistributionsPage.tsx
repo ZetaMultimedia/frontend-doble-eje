@@ -268,7 +268,7 @@ export function AdminDistributionsPage() {
 									</div>
 									<div className="zone-row__details">
 										<div><span>DÍAS</span><strong>{zone.deliveryDays.map((day) => DAY_NAMES[day]).join(", ")}</strong></div>
-										<div><span>BARRIOS / CP</span><strong>{[...zone.neighborhoods, ...zone.postalCodes].join(", ") || "Sin cobertura definida"}</strong></div>
+										<div><span>COBERTURA</span><strong>{zone.areaKm2 ? `${zone.areaKm2.toFixed(2)} km²` : "Polígono configurado"}</strong></div>
 									</div>
 									<div className="zone-row__actions">
 										<Button size="sm" variant="outline-primary" onClick={() => setEditing(zone)}>Editar</Button>
