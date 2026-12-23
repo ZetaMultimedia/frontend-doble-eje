@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Container } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import logoDark from "@/assets/brand/logo-dark.svg";
 import logoLight from "@/assets/brand/logo-light.svg";
 import type { NavHrefs, Theme } from "./AppNavbar";
@@ -40,6 +40,13 @@ export function MainBar({
 }: MainBarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const logoSrc = theme === "dark" ? logoLight : logoDark;
+  const mainNavItems: { label: string; to: string }[] = [
+    { label: "INICIO", to: hrefs.home },
+    { label: "CATÁLOGO", to: hrefs.catalog },
+    { label: "ARMAR KIT", to: hrefs.kit },
+    { label: "NOSOTROS", to: hrefs.about },
+    { label: "CONTACTO", to: hrefs.contact },
+  ];
 
   return (
     <div className="navbar-doble__mainbar">
@@ -74,6 +81,19 @@ export function MainBar({
         </Link>
 
         <SearchBar open={searchOpen} onSubmit={onSearch} />
+
+        <nav className="navbar-doble__main-nav" aria-label="Navegación principal">
+          {mainNavItems.map(({ label, to }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === hrefs.home}
+              className={({ isActive }) => `navbar-doble__main-nav-link${isActive ? " active" : ""}`}
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
 
         <div className="navbar-doble__actions" aria-label="Accesos de usuario">
           <button
