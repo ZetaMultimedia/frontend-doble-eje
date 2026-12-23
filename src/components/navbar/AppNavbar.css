@@ -458,11 +458,6 @@
   background: var(--de-red-hover);
 }
 
-.navbar-doble__action--favorites:disabled {
-  cursor: not-allowed;
-  opacity: 0.72;
-}
-
 .navbar-doble__action--cart:hover .navbar-doble__cart-box .navbar-doble__action-icon,
 .navbar-doble__action--cart:focus-visible .navbar-doble__cart-box .navbar-doble__action-icon {
   transform: scale(1.08);
@@ -497,8 +492,8 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--de-red);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--de-red);
   font-size: 10px;
   font-weight: 800;
   line-height: 18px;

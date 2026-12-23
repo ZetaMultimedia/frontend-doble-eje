@@ -117,13 +117,12 @@ export function MainBar({
               to={hrefs.notifications}
               aria-label={`Notificaciones${unreadNotifications ? `, ${unreadNotifications} sin leer` : ""}`}
             >
-              <span className="navbar-doble__notification-icon">
+              <span className="navbar-doble__notification-icon navbar-doble__cart-box">
                 <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 {unreadNotifications > 0 && <span className="navbar-doble__notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
               </span>
-              <span className="navbar-doble__action-label">Notificaciones</span>
             </Link>
           )}
 
@@ -147,8 +146,7 @@ export function MainBar({
             </span>
           </Link>
 
-          {!isMasterAdmin && (
-            <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
+          <a className="navbar-doble__action navbar-doble__action--cart" href={hrefs.cart} aria-label="Mi carrito">
               <span className="navbar-doble__cart-box">
                 <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path
@@ -158,8 +156,7 @@ export function MainBar({
                 </svg>
                 {cartCount > 0 && <span className="navbar-doble__cart-count">{cartCount}</span>}
               </span>
-            </a>
-          )}
+          </a>
 
           {isAuthenticated ? (
             <Link className="navbar-doble__action navbar-doble__action--account" to={hrefs.account}>
@@ -180,22 +177,6 @@ export function MainBar({
                 />
               </svg>
               <span className="navbar-doble__action-label">Iniciar sesión</span>
-            </Link>
-          )}
-
-          {isAuthenticated && !isMasterAdmin && (
-            <Link className="navbar-doble__action navbar-doble__action--purchases" to={hrefs.purchases}>
-              <svg className="navbar-doble__action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M4 6h2l1.2 9.2A2 2 0 0 0 9.18 17H17.5a2 2 0 0 0 1.96-1.6L21 9H7.1M9.5 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7.5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </svg>
-              <span className="navbar-doble__action-label">Mis compras</span>
             </Link>
           )}
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Container, Form, Pagination, Placeholder, Table } from "react-bootstrap";
-import { useDeleteUser, useUpdateUser, useUsers } from "@/api/hooks/useUsers";
+import { useUpdateUser, useUsers } from "@/api/hooks/useUsers";
 import type { AdminUser, UserRole } from "@/api/types";
 import { ApiError } from "@/api/errors";
 import { AdminActionToolbar } from "@/components/admin/AdminActionToolbar";
@@ -31,8 +31,6 @@ export function AdminUsersPage() {
 	const [editing, setEditing] = useState<AdminUser | null>(null);
 	const [creating, setCreating] = useState(false);
 	const [toDeactivate, setToDeactivate] = useState<AdminUser | null>(null);
-	const [toDelete, setToDelete] = useState<AdminUser | null>(null);
-	const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 	const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 	const currentUser = useCurrentUser();
@@ -45,7 +43,6 @@ export function AdminUsersPage() {
 		active: active === "all" ? undefined : active === "active",
 	});
 	const update = useUpdateUser();
-	const remove = useDeleteUser();
 
 	const setUserActive = (user: AdminUser, activeValue: boolean) => {
 		const id = userIdOf(user);
@@ -59,17 +56,6 @@ export function AdminUsersPage() {
 				onError: (error) => setNotice({ message: errorMessage(error), error: true }),
 			},
 		);
-	};
-
-	const deleteUser = () => {
-		if (!toDelete) return;
-		remove.mutate(userIdOf(toDelete), {
-			onSuccess: () => {
-				setNotice({ message: `${toDelete.name} ${toDelete.lastname} fue eliminado.`, error: false });
-				setToDelete(null);
-			},
-			onError: (error) => setNotice({ message: errorMessage(error), error: true }),
-		});
 	};
 
 	const currentUserId = currentUser?.id;
@@ -86,17 +72,6 @@ export function AdminUsersPage() {
 				error: false,
 			});
 			setSelectedIds([]);
-		} catch (error) {
-			setNotice({ message: errorMessage(error), error: true });
-		}
-	};
-
-	const runBulkDelete = async () => {
-		try {
-			for (const id of selectedIds) await remove.mutateAsync(id);
-			setNotice({ message: `${selectedIds.length} usuario(s) eliminado(s).`, error: false });
-			setSelectedIds([]);
-			setConfirmBulkDelete(false);
 		} catch (error) {
 			setNotice({ message: errorMessage(error), error: true });
 		}
@@ -173,7 +148,6 @@ export function AdminUsersPage() {
 				actions={[
 					{ label: "Activar", variant: "outline-success", onClick: () => void runBulkActive(true) },
 					{ label: "Desactivar", variant: "outline-secondary", onClick: () => void runBulkActive(false) },
-					{ label: "Eliminar", variant: "outline-danger", onClick: () => setConfirmBulkDelete(true) },
 				]}
 			/>
 
@@ -288,14 +262,6 @@ export function AdminUsersPage() {
 													Activar
 												</Button>
 											)}
-											<Button
-												size="sm"
-												variant="outline-danger"
-												disabled={protectedMaster || isSelf || remove.isPending}
-												onClick={() => setToDelete(user)}
-											>
-												Eliminar
-											</Button>
 										</td>
 									</tr>
 								);
@@ -341,39 +307,6 @@ export function AdminUsersPage() {
 				</p>
 			</ConfirmModal>
 
-			<ConfirmModal
-				show={Boolean(toDelete)}
-				title="Eliminar usuario"
-				confirmLabel="Eliminar"
-				pending={remove.isPending}
-				error={remove.isError ? errorMessage(remove.error) : null}
-				onCancel={() => setToDelete(null)}
-				onConfirm={deleteUser}
-			>
-				<p className="mb-0">
-					{toDelete ? `Esta acción eliminará definitivamente a ${toDelete.name} ${toDelete.lastname}.` : ""}
-				</p>
-				<p className="small text-body-secondary mt-2 mb-0">
-					Si el backend usa baja lógica, el registro quedará inactivo.
-				</p>
-			</ConfirmModal>
-
-			<ConfirmModal
-				show={confirmBulkDelete}
-				title="Eliminar usuarios"
-				confirmLabel="Eliminar"
-				pending={remove.isPending}
-				error={remove.isError ? errorMessage(remove.error) : null}
-				onCancel={() => setConfirmBulkDelete(false)}
-				onConfirm={() => void runBulkDelete()}
-			>
-				<p className="mb-0">
-					¿Eliminar los {selectedIds.length} usuarios seleccionados?
-				</p>
-				<p className="small text-body-secondary mt-2 mb-0">
-					Las cuentas protegidas y tu propia cuenta no están incluidas.
-				</p>
-			</ConfirmModal>
 		</Container>
 	);
 }
