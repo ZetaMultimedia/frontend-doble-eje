@@ -2,6 +2,7 @@ export const STORAGE_KEYS = {
 	theme: "de:v1:local:theme",
 	cart: "de:v1:local:cart",
 	adminProductDraft: "de:v1:local:admin-draft:product:new",
+	adminCouponDraftPrefix: "de:v1:local:admin-draft:coupon",
 	adminCatalogPreferences: "de:v1:session:admin:catalog:preferences",
 } as const;
 

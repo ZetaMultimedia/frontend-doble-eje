@@ -3,7 +3,7 @@ import { migrateStorageKey, STORAGE_KEYS } from "./storage";
 const DRAFT_VERSION = 1;
 const PRODUCT_CREATE_DRAFT_KEY = STORAGE_KEYS.adminProductDraft;
 
-interface StoredDraft<T> {
+export interface StoredDraft<T> {
 	version: number;
 	savedAt: string;
 	values: T;
@@ -46,5 +46,22 @@ export const adminDrafts = {
 		read: <T>() => readDraft<T>(PRODUCT_CREATE_DRAFT_KEY),
 		write: <T>(values: T) => writeDraft(PRODUCT_CREATE_DRAFT_KEY, values),
 		clear: () => clearDraft(PRODUCT_CREATE_DRAFT_KEY),
+	},
+	coupon: {
+		key: (adminId: string, couponId: string) =>
+			`${STORAGE_KEYS.adminCouponDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(couponId)}`,
+		read: <T>(adminId: string, couponId: string) =>
+			readDraft<T>(
+				`${STORAGE_KEYS.adminCouponDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(couponId)}`,
+			),
+		write: <T>(adminId: string, couponId: string, values: T) =>
+			writeDraft(
+				`${STORAGE_KEYS.adminCouponDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(couponId)}`,
+				values,
+			),
+		clear: (adminId: string, couponId: string) =>
+			clearDraft(
+				`${STORAGE_KEYS.adminCouponDraftPrefix}:${encodeURIComponent(adminId)}:${encodeURIComponent(couponId)}`,
+			),
 	},
 };

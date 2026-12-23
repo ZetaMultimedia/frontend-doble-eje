@@ -52,7 +52,13 @@ function isCatalogPreferences(value: unknown): value is CatalogPreferences {
 	);
 }
 
-export function ProductsTab({ onNotice }: { onNotice: (message: string) => void }) {
+export function ProductsTab({
+	onNotice,
+	onApplyCoupon,
+}: {
+	onNotice: (message: string) => void;
+	onApplyCoupon: (productId: string) => void;
+}) {
 	const [preferences, setPreferences] = useState<CatalogPreferences>(() =>
 		readStorage("session", STORAGE_KEYS.adminCatalogPreferences, DEFAULT_CATALOG_PREFERENCES, isCatalogPreferences),
 	);
@@ -491,6 +497,15 @@ export function ProductsTab({ onNotice }: { onNotice: (message: string) => void 
 											{product.hidden && <Badge bg="dark" className="ms-1">Oculto</Badge>}
 										</td>
 										<td className="text-end text-nowrap">
+											<Button
+												size="sm"
+												variant="outline-success"
+												className="me-1"
+												onClick={() => onApplyCoupon(product._id)}
+												aria-label={`Aplicar cupón a ${product.name}`}
+											>
+												Aplicar cupón
+											</Button>
 											<Button
 												size="sm"
 												variant={product.featured ? "warning" : "outline-warning"}
