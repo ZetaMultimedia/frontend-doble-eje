@@ -1,12 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { Alert, Button, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
+import { useEffect, useState } from "react";
+import { Alert, Badge, Button, Col, Form, Modal, Pagination, Row, Spinner } from "react-bootstrap";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/api/errors";
 import { useCategories } from "@/api/hooks/useCategories";
 import { useProducts } from "@/api/hooks/useProducts";
 import { useCreateCoupon, useUpdateCoupon } from "@/api/hooks/useCoupons";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useCurrentUser } from "@/store/auth.store";
+import { adminDrafts, type StoredDraft } from "@/utils/adminDrafts";
 import type { Coupon, CouponInput } from "@/api/services/coupons.service";
 import { endOfDayIso, parentIdOf, startOfDayIso, toDateInput } from "./couponUtils";
 
@@ -87,10 +90,22 @@ function defaults(coupon?: Coupon | null, prefill?: CouponPrefill): FormValues {
 
 export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Props) {
 	const [serverError, setServerError] = useState<string | null>(null);
+	const [draft, setDraft] = useState<StoredDraft<FormValues> | null>(null);
+	const [draftReady, setDraftReady] = useState(false);
+	const [productSearch, setProductSearch] = useState("");
+	const [productPage, setProductPage] = useState(1);
 	const create = useCreateCoupon();
 	const update = useUpdateCoupon();
+	const currentUser = useCurrentUser();
 	const categories = useCategories({ includeInactive: true });
-	const products = useProducts({ limit: 50, sort: "name" });
+	const debouncedProductSearch = useDebouncedValue(productSearch.trim());
+	const products = useProducts({
+		page: productPage,
+		limit: 20,
+		search: debouncedProductSearch || undefined,
+		sort: "name",
+		includeInactive: true,
+	});
 	const pending = create.isPending || update.isPending;
 	const categoryList = categories.data?.filter((c) => !parentIdOf(c)) ?? [];
 	const subcategoryList = categories.data?.filter((c) => parentIdOf(c)) ?? [];
@@ -99,11 +114,69 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 		register,
 		handleSubmit,
 		setError,
+		setValue,
 		control,
+		reset,
 		formState: { errors },
 	} = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: defaults(coupon, prefill) });
 
 	const isPercentage = useWatch({ control, name: "discountType" }) === "percentage";
+	const selectedProductIds = useWatch({ control, name: "productIds" });
+	const selectedCategoryIds = useWatch({ control, name: "categoryIds" });
+	const selectedSubcategoryIds = useWatch({ control, name: "subcategoryIds" });
+	const formValues = useWatch({ control });
+	const adminId = currentUser?.id;
+	const draftId = coupon?._id ?? "new";
+
+	useEffect(() => {
+		if (!show || !adminId) return;
+		const timer = window.setTimeout(() => {
+			const stored = adminDrafts.coupon.read<FormValues>(adminId, draftId);
+			if (!stored || !schema.safeParse(stored.values).success) {
+				if (stored) adminDrafts.coupon.clear(adminId, draftId);
+				setDraft(null);
+				setDraftReady(true);
+				return;
+			}
+			setDraft(stored);
+			setDraftReady(false);
+		});
+		return () => window.clearTimeout(timer);
+	}, [adminId, draftId, show]);
+
+	useEffect(() => {
+		if (!show || !adminId || !draftReady) return;
+		const timer = window.setTimeout(() => adminDrafts.coupon.write(adminId, draftId, formValues), 700);
+		return () => window.clearTimeout(timer);
+	}, [adminId, draftId, draftReady, formValues, show]);
+
+	const restoreDraft = () => {
+		if (!draft) return;
+		reset(draft.values);
+		setDraft(null);
+		setDraftReady(true);
+	};
+
+	const discardDraft = () => {
+		if (adminId) adminDrafts.coupon.clear(adminId, draftId);
+		setDraft(null);
+		setDraftReady(true);
+	};
+
+	const toggleIds = (
+		field: "productIds" | "categoryIds" | "subcategoryIds",
+		current: string[],
+		id: string,
+		checked: boolean,
+	) => {
+		setValue(
+			field,
+			checked
+				? [...new Set([...current, id])]
+				: current.filter((selectedId) => selectedId !== id),
+			{ shouldDirty: true },
+		);
+	};
 
 	const onSubmit = (values: FormValues) => {
 		setServerError(null);
@@ -124,7 +197,10 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 			appliesTo: values.appliesTo,
 		};
 		const handlers = {
-			onSuccess: () => onSaved(coupon ? `Guardaste ${input.name}.` : `Creaste ${input.name}.`),
+			onSuccess: () => {
+				if (adminId) adminDrafts.coupon.clear(adminId, draftId);
+				onSaved(coupon ? `Guardaste ${input.name}.` : `Creaste ${input.name}.`);
+			},
 			onError: (error: unknown) => {
 				if (error instanceof ApiError) {
 					// Errores por campo del backend (ej.: código duplicado).
@@ -150,6 +226,21 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 					</Modal.Title>
 				</Modal.Header>
 				<Modal.Body>
+					{draft && (
+						<Alert variant="info" role="status">
+							<div className="d-flex flex-wrap align-items-center gap-2">
+								<span className="me-auto">
+									Hay un borrador guardado del {new Date(draft.savedAt).toLocaleString("es-AR")}.
+								</span>
+								<Button size="sm" variant="primary" onClick={restoreDraft}>
+									Recuperar borrador
+								</Button>
+								<Button size="sm" variant="outline-secondary" onClick={discardDraft}>
+									Descartar
+								</Button>
+							</div>
+						</Alert>
+					)}
 					{serverError && (
 						<Alert variant="danger" role="alert">
 							{serverError}
@@ -221,41 +312,134 @@ export function CouponFormModal({ show, coupon, prefill, onClose, onSaved }: Pro
 						</Col>
 						<Col md={6}>
 							<Form.Group controlId="coupon-products">
-								<Form.Label>Productos (vacío = todos)</Form.Label>
-								<Form.Select multiple htmlSize={5} {...register("productIds")}>
-									{products.data?.items.map((p) => (
-										<option key={p._id} value={p._id}>
-											{p.name}
-										</option>
+								<div className="d-flex justify-content-between align-items-center gap-2">
+									<Form.Label className="mb-1">Productos (vacío = todos)</Form.Label>
+									<Badge bg="secondary">{selectedProductIds.length === 0 ? "Todos" : `${selectedProductIds.length} seleccionados`}</Badge>
+								</div>
+								<Form.Check
+									type="checkbox"
+									id="coupon-all-products"
+									label="Todos los productos"
+									checked={selectedProductIds.length === 0}
+									onChange={(event) => {
+										if (event.target.checked) setValue("productIds", [], { shouldDirty: true });
+									}}
+									className="mb-2"
+								/>
+								<Form.Control
+									type="search"
+									placeholder="Buscar productos del catálogo"
+									value={productSearch}
+									onChange={(event) => {
+										setProductSearch(event.target.value);
+										setProductPage(1);
+									}}
+									className="mb-2"
+								/>
+								<div className="border rounded p-2" style={{ maxHeight: 220, overflowY: "auto" }}>
+									{products.data?.items.map((product) => (
+										<Form.Check
+											key={product._id}
+											type="checkbox"
+											id={`coupon-product-${product._id}`}
+											label={
+												<span>
+													{product.name}{" "}
+													{!product.active && <Badge bg="secondary">Inactivo</Badge>}
+													{product.hidden && <Badge bg="dark" className="ms-1">Oculto</Badge>}
+												</span>
+											}
+											checked={selectedProductIds.includes(product._id)}
+											onChange={(event) => toggleIds("productIds", selectedProductIds, product._id, event.target.checked)}
+										/>
 									))}
-								</Form.Select>
+									{products.isPending && <Spinner size="sm" aria-label="Cargando productos" />}
+									{products.data?.items.length === 0 && !products.isPending && (
+										<div className="small text-body-secondary">No hay productos que coincidan.</div>
+									)}
+								</div>
+								{products.data && products.data.totalPages > 1 && (
+									<Pagination size="sm" className="mt-2 mb-0">
+										<Pagination.Prev
+											disabled={productPage <= 1}
+											onClick={() => setProductPage((current) => current - 1)}
+										/>
+										<Pagination.Item active>{`${productPage} de ${products.data.totalPages}`}</Pagination.Item>
+										<Pagination.Next
+											disabled={productPage >= products.data.totalPages}
+											onClick={() => setProductPage((current) => current + 1)}
+										/>
+									</Pagination>
+								)}
 							</Form.Group>
 						</Col>
 						<Col md={6}>
 							<Form.Group controlId="coupon-categories">
-								<Form.Label>Categorías (vacío = todas)</Form.Label>
-								<Form.Select multiple htmlSize={5} {...register("categoryIds")}>
-									{categoryList.map((c) => (
-										<option key={c._id} value={c._id}>
-											{c.name}
-										</option>
+								<div className="d-flex justify-content-between align-items-center gap-2">
+									<Form.Label className="mb-1">Categorías</Form.Label>
+									<Badge bg="secondary">{selectedCategoryIds.length === 0 ? "Todas" : `${selectedCategoryIds.length} seleccionadas`}</Badge>
+								</div>
+								<Form.Check
+									type="checkbox"
+									id="coupon-all-categories"
+									label="Todas las categorías"
+									checked={selectedCategoryIds.length === 0}
+									onChange={(event) => {
+										if (event.target.checked) setValue("categoryIds", [], { shouldDirty: true });
+									}}
+									className="mb-2"
+								/>
+								<div className="border rounded p-2" style={{ maxHeight: 180, overflowY: "auto" }}>
+									{categoryList.map((category) => (
+										<Form.Check
+											key={category._id}
+											type="checkbox"
+											id={`coupon-category-${category._id}`}
+											label={<span>{category.name} {!category.isActive && <Badge bg="secondary">Inactiva</Badge>}</span>}
+											checked={selectedCategoryIds.includes(category._id)}
+											onChange={(event) =>
+												toggleIds("categoryIds", selectedCategoryIds, category._id, event.target.checked)
+											}
+										/>
 									))}
-								</Form.Select>
+									{categoryList.length === 0 && <div className="small text-body-secondary">No hay categorías.</div>}
+								</div>
 							</Form.Group>
 						</Col>
 						<Col md={6}>
 							<Form.Group controlId="coupon-subcategories">
-								<Form.Label>Sub-categorías (vacío = todas)</Form.Label>
-								<Form.Select multiple htmlSize={4} disabled={subcategoryList.length === 0} {...register("subcategoryIds")}>
-									{subcategoryList.map((c) => (
-										<option key={c._id} value={c._id}>
-											{c.name}
-										</option>
+								<div className="d-flex justify-content-between align-items-center gap-2">
+									<Form.Label className="mb-1">Sub-categorías</Form.Label>
+									<Badge bg="secondary">{selectedSubcategoryIds.length === 0 ? "Todas" : `${selectedSubcategoryIds.length} seleccionadas`}</Badge>
+								</div>
+								<Form.Check
+									type="checkbox"
+									id="coupon-all-subcategories"
+									label="Todas las subcategorías"
+									checked={selectedSubcategoryIds.length === 0}
+									onChange={(event) => {
+										if (event.target.checked) setValue("subcategoryIds", [], { shouldDirty: true });
+									}}
+									className="mb-2"
+									disabled={subcategoryList.length === 0}
+								/>
+								<div className="border rounded p-2" style={{ maxHeight: 180, overflowY: "auto" }}>
+									{subcategoryList.map((subcategory) => (
+										<Form.Check
+											key={subcategory._id}
+											type="checkbox"
+											id={`coupon-subcategory-${subcategory._id}`}
+											label={<span>{subcategory.name} {!subcategory.isActive && <Badge bg="secondary">Inactiva</Badge>}</span>}
+											checked={selectedSubcategoryIds.includes(subcategory._id)}
+											onChange={(event) =>
+												toggleIds("subcategoryIds", selectedSubcategoryIds, subcategory._id, event.target.checked)
+											}
+										/>
 									))}
-								</Form.Select>
-								{subcategoryList.length === 0 && (
-									<Form.Text muted>Todavía no hay sub-categorías creadas.</Form.Text>
-								)}
+									{subcategoryList.length === 0 && (
+										<div className="small text-body-secondary">Todavía no hay subcategorías creadas.</div>
+									)}
+								</div>
 							</Form.Group>
 						</Col>
 						<Col md={6}>

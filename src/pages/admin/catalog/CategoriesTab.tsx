@@ -16,7 +16,13 @@ function errorMessage(error: unknown) {
 	return error instanceof ApiError ? error.message : "Algo salió mal. Probá de nuevo.";
 }
 
-export function CategoriesTab({ onNotice }: { onNotice: (message: string) => void }) {
+export function CategoriesTab({
+	onNotice,
+	onApplyCoupon,
+}: {
+	onNotice: (message: string) => void;
+	onApplyCoupon: (categoryId: string) => void;
+}) {
 	const categories = useCategories({ includeInactive: true });
 	const updateCategory = useUpdateCategory();
 	const deleteCategory = useDeleteCategory();
@@ -166,6 +172,15 @@ export function CategoriesTab({ onNotice }: { onNotice: (message: string) => voi
 									)}
 								</td>
 								<td className="text-end text-nowrap">
+									<Button
+										size="sm"
+										variant="outline-success"
+										className="me-1"
+										onClick={() => onApplyCoupon(category._id)}
+										aria-label={`Aplicar cupón a ${category.name}`}
+									>
+										Aplicar cupón
+									</Button>
 									<Button
 										size="sm"
 										variant="outline-primary"

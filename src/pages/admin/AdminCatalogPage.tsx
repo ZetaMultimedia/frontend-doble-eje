@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Container, Tab, Tabs, Toast, ToastContainer } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import { CategoriesTab } from "./catalog/CategoriesTab";
 import { ProductsTab } from "./catalog/ProductsTab";
@@ -10,7 +10,14 @@ import { ProductsTab } from "./catalog/ProductsTab";
 // TODO (27 - endpoint/compatibility): product compatibilities for kits.
 export function AdminCatalogPage() {
 	const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
+	const navigate = useNavigate();
 	const showNotice = (message: string) => setNotice({ id: Date.now(), message });
+	const applyCoupon = (params: { productId?: string; categoryId?: string }) => {
+		const query = new URLSearchParams({ nuevo: "1" });
+		if (params.productId) query.set("producto", params.productId);
+		if (params.categoryId) query.set("categoria", params.categoryId);
+		navigate(`${PATHS.adminPromotions}?${query.toString()}`);
+	};
 
 	return (
 		<Container className="py-4 py-md-5">
@@ -22,10 +29,10 @@ export function AdminCatalogPage() {
 
 			<Tabs defaultActiveKey="products" id="admin-catalog-tabs" className="mb-4" mountOnEnter>
 				<Tab eventKey="products" title="Productos">
-					<ProductsTab onNotice={showNotice} />
+					<ProductsTab onNotice={showNotice} onApplyCoupon={(productId) => applyCoupon({ productId })} />
 				</Tab>
 				<Tab eventKey="categories" title="Categorías">
-					<CategoriesTab onNotice={showNotice} />
+					<CategoriesTab onNotice={showNotice} onApplyCoupon={(categoryId) => applyCoupon({ categoryId })} />
 				</Tab>
 			</Tabs>
 
