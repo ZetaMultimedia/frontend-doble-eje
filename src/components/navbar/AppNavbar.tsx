@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { PATHS, catalogSearchPath } from "@/router/paths";
 import { ADMIN_ROLES, useAuthStore } from "@/store/auth.store";
 import { selectCartCount, useCartStore } from "@/store/cart.store";
@@ -32,7 +32,6 @@ export type { Theme } from "@/hooks/useThemePreference";
 
 export function AppNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const isHome = useLocation().pathname === PATHS.home;
   const { theme, toggleTheme } = useThemePreference();
 
   const user = useAuthStore((state) => state.user);
@@ -93,7 +92,6 @@ export function AppNavbar() {
         onToggleMenu={() => setMenuOpen((open) => !open)}
         theme={theme}
         onToggleTheme={toggleTheme}
-        showThemeSwitch={!isHome}
         isAuthenticated={isAuthenticated}
         isAdmin={isAdmin}
         isMasterAdmin={isMasterAdmin}
@@ -106,7 +104,6 @@ export function AppNavbar() {
         onNavigate={closeMenu}
         theme={theme}
         onToggleTheme={toggleTheme}
-        showThemeSwitch={!isHome}
         isAuthenticated={isAuthenticated}
         isAdmin={isAdmin}
         isMasterAdmin={isMasterAdmin}
