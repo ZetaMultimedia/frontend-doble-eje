@@ -27,4 +27,14 @@ export const productsService = {
 		}),
 	duplicate: (id: string) =>
 		apiFetch<Product>(`/products/${encodeURIComponent(id)}/duplicate`, { method: "POST" }),
+	uploadImage: (id: string, file: File) => {
+		const body = new FormData();
+		body.append("image", file);
+		return apiFetch<Product>(`/products/${encodeURIComponent(id)}/images`, { method: "POST", body });
+	},
+	removeImage: (id: string, publicId: string) =>
+		apiFetch<Product>(
+			`/products/${encodeURIComponent(id)}/images/${encodeURIComponent(publicId)}`,
+			{ method: "DELETE" },
+		),
 };

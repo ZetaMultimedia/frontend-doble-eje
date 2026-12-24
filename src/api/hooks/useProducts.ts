@@ -75,3 +75,20 @@ export function useDuplicateProduct() {
 		onSuccess: invalidate,
 	});
 }
+
+export function useUploadProductImage() {
+	const invalidate = useInvalidateProducts();
+	return useMutation({
+		mutationFn: ({ id, file }: { id: string; file: File }) => productsService.uploadImage(id, file),
+		onSuccess: invalidate,
+	});
+}
+
+export function useRemoveProductImage() {
+	const invalidate = useInvalidateProducts();
+	return useMutation({
+		mutationFn: ({ id, publicId }: { id: string; publicId: string }) =>
+			productsService.removeImage(id, publicId),
+		onSuccess: invalidate,
+	});
+}
