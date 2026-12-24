@@ -26,6 +26,7 @@ export const PATHS = {
 	adminUsers: "/admin/users",
 	adminFeatureAccess: "/admin/accesos",
 	adminKitCompatibility: "/admin/compatibilidades",
+	adminMaintenance: "/admin/mantenimiento",
 } as const;
 
 export function productDetailPath(id: string) {
