@@ -4,7 +4,12 @@ import { Alert, Button, Col, Form, InputGroup, Modal, Row, Spinner } from "react
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiError } from "@/api/errors";
-import { useCreateProduct, useUpdateProduct } from "@/api/hooks/useProducts";
+import {
+	useCreateProduct,
+	useRemoveProductImage,
+	useUpdateProduct,
+	useUploadProductImage,
+} from "@/api/hooks/useProducts";
 import type { Category, Product, ProductInput } from "@/api/types";
 import { productCategoryId, productCategoryName } from "@/utils/format";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -13,7 +18,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { PATHS } from "@/router/paths";
 import { Link } from "react-router-dom";
 
-const MAX_IMAGES = 10;
+const MAX_IMAGES = 8;
 
 // "" -> undefined (required error), "1.500,5" style commas -> dots.
 const toNumber = (value: unknown) => {
@@ -134,9 +139,12 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 	const adminId = useAuthStore((state) => state.user?.id ?? "anonymous");
 	const createProduct = useCreateProduct();
 	const updateProduct = useUpdateProduct();
+	const uploadProductImage = useUploadProductImage();
+	const removeProductImage = useRemoveProductImage();
 	const [formError, setFormError] = useState<string | null>(null);
 	const [newImageUrl, setNewImageUrl] = useState("");
 	const [imageError, setImageError] = useState<string | null>(null);
+	const [uploadingImage, setUploadingImage] = useState(false);
 	const [draftRestored, setDraftRestored] = useState(
 		() => !product && Boolean(adminDrafts.productCreate.read<ProductFormInput>(adminId)),
 	);
@@ -191,6 +199,50 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 		images.append({ url, public_id: manualPublicId() });
 		setNewImageUrl("");
 		setImageError(null);
+	};
+
+	const handleImageFile = async (file: File | undefined) => {
+		if (!file || !product) return;
+		setImageError(null);
+		if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+			setImageError("Usá una imagen JPG, PNG o WEBP.");
+			return;
+		}
+		if (file.size > 5 * 1024 * 1024) {
+			setImageError("La imagen no puede superar los 5 MB.");
+			return;
+		}
+		if (images.fields.length >= MAX_IMAGES) {
+			setImageError(`Máximo ${MAX_IMAGES} imágenes.`);
+			return;
+		}
+		setUploadingImage(true);
+		try {
+			const updated = await uploadProductImage.mutateAsync({ id: product._id, file });
+			images.replace(updated.images);
+			setValue("images", updated.images, { shouldDirty: true });
+			setImageError(null);
+		} catch (error) {
+			setImageError(error instanceof ApiError ? error.message : "No se pudo subir la imagen.");
+		} finally {
+			setUploadingImage(false);
+		}
+	};
+
+	const removeManagedImage = async (index: number, publicId: string, url: string) => {
+		if (!window.confirm(`¿Quitar la imagen ${index + 1}?`)) return;
+		if (product && url.includes("res.cloudinary.com")) {
+			try {
+				const updated = await removeProductImage.mutateAsync({ id: product._id, publicId });
+				images.replace(updated.images);
+				setValue("images", updated.images, { shouldDirty: true });
+				return;
+			} catch (error) {
+				setImageError(error instanceof ApiError ? error.message : "No se pudo quitar la imagen.");
+				return;
+			}
+		}
+		images.remove(index);
 	};
 
 	const onSubmit = handleSubmit(async (values) => {
@@ -419,9 +471,8 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 													size="sm"
 													className="position-absolute top-0 end-0 m-1 py-0 px-1 lh-1"
 													aria-label={`Quitar imagen ${index + 1}`}
-													onClick={() => {
-														if (window.confirm(`¿Quitar la imagen ${index + 1}?`)) images.remove(index);
-													}}
+													disabled={uploadingImage || removeProductImage.isPending}
+													onClick={() => void removeManagedImage(index, image.public_id, image.url)}
 												>
 													×
 												</Button>
@@ -462,8 +513,26 @@ export function ProductFormModal({ product, categories, onClose, onSaved }: Prod
 									</Button>
 									<Form.Control.Feedback type="invalid">{imageError}</Form.Control.Feedback>
 								</InputGroup>
+								{isEdit && (
+									<Form.Group controlId="product-image-upload" className="mt-3">
+										<Form.Label>Subir imagen al almacenamiento</Form.Label>
+										<Form.Control
+											type="file"
+											accept="image/jpeg,image/png,image/webp"
+											disabled={uploadingImage || images.fields.length >= MAX_IMAGES}
+											onChange={(event) => {
+												const input = event.currentTarget as HTMLInputElement;
+												void handleImageFile(input.files?.[0]);
+												input.value = "";
+											}}
+										/>
+										<Form.Text className="text-body-secondary">
+											JPG, PNG o WEBP. Máximo 5 MB. La imagen se guarda inmediatamente.
+										</Form.Text>
+									</Form.Group>
+								)}
 								<Form.Text className="text-body-secondary">
-									Por ahora se cargan por URL. La primera es la imagen principal.
+									Las URL externas siguen disponibles. La primera imagen es la principal.
 								</Form.Text>
 							</fieldset>
 						</Col>
