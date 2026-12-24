@@ -6,6 +6,7 @@ import { AppNavbar } from "@/components/navbar";
 import { PATHS } from "@/router/paths";
 import { useAuthStore } from "@/store/auth.store";
 import { useThemePreference } from "@/hooks/useThemePreference";
+import { features } from "@/config/features";
 
 // Common layout for every page. The session is checked once when the app
 // loads, so reloading the page keeps the user logged in.
@@ -34,7 +35,7 @@ export function RootLayout() {
 				</footer>
 			)}
 
-			{!isAdminPanel && <ChatWidget />}
+			{!isAdminPanel && features.chatbot && <ChatWidget />}
 
 			<ScrollRestoration />
 		</div>

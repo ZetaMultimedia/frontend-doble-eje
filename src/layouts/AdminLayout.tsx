@@ -28,6 +28,7 @@ const navigation: AdminNavItem[] = [
 	{ label: "Usuarios", to: PATHS.adminUsers, icon: "◎", masterOnly: true },
 	{ label: "Accesos y funciones", to: PATHS.adminFeatureAccess, icon: "⚙", masterOnly: true },
 	{ label: "Compatibilidades", to: PATHS.adminKitCompatibility, icon: "⌘" },
+	{ label: "Mantenimiento", to: PATHS.adminMaintenance, icon: "✓", roles: ["ADMIN", "MASTER_ADMIN"] },
 ];
 
 function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
