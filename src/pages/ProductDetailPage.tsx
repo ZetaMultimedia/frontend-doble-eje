@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Col, Container, Form, InputGroup, Row, Spinner } from "react-bootstrap";
+import { Alert, Badge, Button, Carousel, Col, Container, Form, InputGroup, Row, Spinner } from "react-bootstrap";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "@/api/errors";
 import { useProduct } from "@/api/hooks/useProducts";
@@ -79,7 +79,6 @@ function ProductDetail({ product }: { product: Product }) {
 	const inStock = product.stock > 0;
 	// Units that can still be added without going over the stock.
 	const available = Math.max(product.stock - inCart, 0);
-	const image = product.images[selectedImage] ?? product.images[0];
 
 	const setClampedQuantity = (value: number) => {
 		if (Number.isNaN(value)) return;
@@ -112,21 +111,36 @@ function ProductDetail({ product }: { product: Product }) {
 
 			<Row className="g-4 g-lg-5">
 				<Col xs={12} md={6}>
-					<div className="ratio ratio-1x1 bg-body-tertiary border rounded overflow-hidden">
-						{image ? (
-							<img
-								src={image.url}
-								alt={product.name}
-								className="w-100 h-100"
-								style={{ objectFit: "contain" }}
-							/>
-						) : (
+					{product.images.length > 0 ? (
+						<Carousel
+							activeIndex={selectedImage}
+							onSelect={(index) => setSelectedImage(index ?? 0)}
+							interval={null}
+							indicators={product.images.length > 1}
+							className="bg-body-tertiary border rounded overflow-hidden"
+							aria-label={`Imágenes de ${product.name}`}
+						>
+							{product.images.map((item, index) => (
+								<Carousel.Item key={item.public_id}>
+									<div className="ratio ratio-1x1">
+										<img
+											src={item.url}
+											alt={`${product.name}, imagen ${index + 1} de ${product.images.length}`}
+											className="w-100 h-100"
+											style={{ objectFit: "contain" }}
+										/>
+									</div>
+								</Carousel.Item>
+							))}
+						</Carousel>
+					) : (
+						<div className="ratio ratio-1x1 bg-body-tertiary border rounded overflow-hidden">
 							<div className="d-flex flex-column align-items-center justify-content-center text-body-secondary">
 								<img src={logo} alt="" width={96} height={112} className="opacity-50 mb-2" />
 								<span className="small">Sin imagen</span>
 							</div>
-						)}
-					</div>
+						</div>
+					)}
 
 					{product.images.length > 1 && (
 						<div className="d-flex flex-wrap gap-2 mt-3">

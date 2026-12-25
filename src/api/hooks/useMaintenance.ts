@@ -10,6 +10,10 @@ export function useMaintenance() {
 		queryKey: ["maintenance", "product-images", "orphans"],
 		queryFn: ({ signal }) => maintenanceService.productImageOrphans(signal),
 	});
+	const inventory = useQuery({
+		queryKey: ["maintenance", "product-images", "inventory"],
+		queryFn: ({ signal }) => maintenanceService.productImageInventory(signal),
+	});
 
-	return { status, orphanReport };
+	return { status, orphanReport, inventory };
 }
